@@ -59,6 +59,8 @@ export default {
 			captureButton: '📸 キャプチャ & OCR',
 			localSaveReminder: '⚠️ Switch本体でもスクリーンショットを撮っておくと安心です！',
 			autoCaptureLabel: '自動キャプチャ',
+			teamModeAuto: 'チーム自動',
+			teamModeDisabled: 'チーム無効',
 			useOverlay: "オーバーレイに接続",
 			lastCapture: '最新のキャプチャ',
 			ocrResult: 'OCR: 「{ocrText}」',

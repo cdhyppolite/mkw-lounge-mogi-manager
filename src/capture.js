@@ -103,6 +103,13 @@ export function snapshotBlobUrlFromCanvas(base) {
  */
 let temp24PlayerResults = null;
 
+let teamModeForOcrEnabled = true;
+
+/** @param {boolean} enabled */
+export function setTeamModeForOcrEnabled(enabled) {
+	teamModeForOcrEnabled = enabled;
+}
+
 /**
  * Capture a frame and OCR the results screen.
  * @param {HTMLVideoElement} video
@@ -111,13 +118,14 @@ let temp24PlayerResults = null;
 export async function captureResultsScreen(video, mogi) {
 	try {
 		const teamsEnabled = (mogi.playersPerTeam >= mogi.roster.size / 4) && !isGame8dx();
+		const teamMode = teamsEnabled && teamModeForOcrEnabled;
 		const isKo = getGameMode() === 'ko';
-		if (temp24PlayerResults !== null) {
+		if (temp24PlayerResults !== null && (!isKo || teamMode)) {
 			// Capture the second half of a 24p race
 			const base = captureFrame(video);
 			// this may throw MANUAL_CANCELLED or NO_SCOREBOARD
 			const excludedIds = new Set(temp24PlayerResults.placements.map(p => p.playerId));
-			const placements = await processResultsScreen(base, OCR_GRID.nameRectsBottom12, mogi.roster, teamsEnabled, excludedIds, 12);
+			const placements = await processResultsScreen(base, OCR_GRID.nameRectsBottom12, mogi.roster, teamMode, excludedIds, 12);
 			const combinedPlacements = [
 				...temp24PlayerResults.placements,
 				...placements.map(place => place.withPlacement(place.placement + 12, place.dc))
@@ -132,22 +140,23 @@ export async function captureResultsScreen(video, mogi) {
 		}
 		else {
 			// KO without teams shows all players at once; KO team mode take two captures Top 12 & Bottom 12.
-			const gameModeResultsRects = isKo && !teamsEnabled
+			const gameModeResultsRects = isKo && !teamMode
 				? OCR_GRID.nameRectsKo
 				: isGame8dx() ? OCR_GRID.nameRects8dx : OCR_GRID.nameRectsTop12;
 
 			const base = captureFrame(video);
 			// this may throw MANUAL_CANCELLED or NO_SCOREBOARD
-			const placements = await processResultsScreen(base, gameModeResultsRects, mogi.roster, teamsEnabled);
+			const placements = await processResultsScreen(base, gameModeResultsRects, mogi.roster, teamMode);
 			// Only if successful, make the snapshot and push the race
 			const snapshotUrlTop12 = await snapshotBlobUrlFromCanvas(base);
 			const race = new Race(Date.now(), placements, snapshotUrlTop12);
-			if (mogi.roster.is24p && (!isKo || teamsEnabled)) {
+			if (mogi.roster.is24p && (!isKo || teamMode)) {
 				temp24PlayerResults = race;
 				//TODO: add translations
 				info(t('capture.capturedHalf'))
 				return;
 			}
+			if (isKo && !teamMode) temp24PlayerResults = null;
 			mogi.roster.lockIGNsFromPlacements(placements);
 			mogi.addRace(race);
 		}

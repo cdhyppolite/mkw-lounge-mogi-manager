@@ -34,6 +34,12 @@ button,
 	text-decoration: none;
 	cursor: pointer;
 }
+
+#teamOcr {
+	background: rgb(128 128 128 / 40%);
+	opacity: 40%;
+}
+
 .gm_vs {
 	color: #ba68c8;
 }

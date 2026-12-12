@@ -61,6 +61,8 @@ export default {
 			captureButton: "📸 Capture & OCR",
 			localSaveReminder: "⚠️ Remember to always screenshot on Switch as well!",
 			autoCaptureLabel: "Auto-capture",
+			teamModeAuto: "Teams Auto",
+			teamModeDisabled: "Teams disabled",
 			useOverlay: "Connect overlay",
 			lastCapture: "Last capture",
 			ocrResult: "OCR: “{ocrText}”",

@@ -64,6 +64,8 @@ export default {
 			captureButton: "📸 Capturer & OCR",
 			localSaveReminder: "⚠️ Pensez aussi à faire une capture d'écran sur la Switch !",
 			autoCaptureLabel: "Auto-capture",
+			teamModeAuto: "Équipes Auto",
+			teamModeDisabled: "Équipes désactivées",
 			useOverlay: "Connecter l'overlay",
 			lastCapture: "Dernière capture",
 			ocrResult: "OCR : « {ocrText} »",

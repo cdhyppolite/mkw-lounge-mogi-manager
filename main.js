@@ -10,6 +10,8 @@ import { setupDebugOcrButton } from "./src/ui/ocr-debug-dialog.js";
 import { setupOverlay } from "./src/ui/overlay-toggle.js";
 import { connectScoreboard, connectScoreboardScreenshotter } from "./src/ui/scoreboard.js";
 import { requestRoster } from "./src/ui/set-roster-dialog.js";
+import { setTeamModeForOcrEnabled } from "./src/capture.js";
+import { t } from "./src/i18n/i18n.js";
 import { getGameMode, isDebugMode } from "./src/util.js";
 
 async function main() {
@@ -18,9 +20,18 @@ async function main() {
 
 	const localeSelect = /** @type {HTMLSelectElement} */(document.getElementById('locale'));
 	const gameModeSelect = /** @type {HTMLSelectElement} */(document.getElementById('gameMode'));
+	const teamOcrToggle = /** @type {HTMLButtonElement} */(document.getElementById('teamOcr'));
 
 	setupLocaleSwitcher(localeSelect);
 	const lockGameModeToRosterSize = setupGameModeSwitcher(gameModeSelect);
+	teamOcrToggle.addEventListener('click', () => {
+		const enabled = teamOcrToggle.getAttribute('aria-pressed') !== 'true';
+		const labelKey = enabled ? 'capture.teamModeAuto' : 'capture.teamModeDisabled';
+		teamOcrToggle.setAttribute('aria-pressed', String(enabled));
+		teamOcrToggle.dataset.i18n = labelKey;
+		teamOcrToggle.textContent = t(labelKey);
+		setTeamModeForOcrEnabled(enabled);
+	});
 	initI18n();
 
 	const startButton = /** @type {HTMLButtonElement} */(document.getElementById('start'));
