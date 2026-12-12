@@ -2,6 +2,7 @@ import { t } from "../i18n/i18n.js";
 import { getGameMode } from "../util.js";
 import { Roster, MAX_ROSTER_SIZE, getAllowedRosterSizes } from "../roster.js";
 import { error, success } from "./toast.js";
+import { setupGameModeSwitcher } from "./game-mode-switcher.js";
 
 
 function makeDialog() {
@@ -20,6 +21,18 @@ function makeDialog() {
 	const input = /** @type {HTMLTextAreaElement} */(dialog.querySelector('textarea'));
 	const cancel = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=cancel]'));
 	const confirm = /** @type {HTMLButtonElement} */(dialog.querySelector('.btn--primary'));
+	const mainGameMode = /** @type {HTMLSelectElement} */(document.getElementById('gameMode'));
+	const dialogGameMode = /** @type {HTMLSelectElement} */(mainGameMode.cloneNode(true));
+	dialogGameMode.removeAttribute('id');
+	setupGameModeSwitcher(dialogGameMode);
+	dialogGameMode.addEventListener('change', () => {
+		mainGameMode.value = dialogGameMode.value;
+		mainGameMode.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	cancel.before(dialogGameMode);
+	const spacer = document.createElement('ins');
+	spacer.className = 'spacer';
+	cancel.before(spacer);
 	document.body.append(dialog);
 	dialog.addEventListener('close', () => dialog.remove());
 	return { dialog, input, cancel, confirm };
