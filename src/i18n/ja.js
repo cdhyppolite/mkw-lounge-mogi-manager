@@ -34,7 +34,7 @@ export default {
 			],
 			aboutLabel: '情報',
 			about: [
-				'作成: [Niet](https://github.com/PFQNiet)、協力者: [TechyAlex](https://github.com/techyalex)、[Mio Xenoblade](https://github.com/mio-xenoblade)',
+				'作成: [Niet](https://github.com/PFQNiet)、協力者: [TechyAlex](https://github.com/techyalex)、[Mio Xenoblade](https://github.com/mio-xenoblade)、[匿名投稿者](https://github.com/cdhyppolite)',
 				'[ソースコードを見る](https://github.com/PFQNiet/mkw-lounge-tracker)',
 				'[不具合を報告](https://github.com/PFQNiet/mkw-lounge-tracker/issues)'
 			]

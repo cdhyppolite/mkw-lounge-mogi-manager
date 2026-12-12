@@ -2,7 +2,9 @@
 
 ## Fork information
 
-Merged [Mio Xenoblade](https://github.com/mio-xenoblade/mkw-lounge-tracker)'s **24p support** and [TechyAlex](https://github.com/TechyAlex/mkw-lounge-tracker)'s **features** features in one projet
+Added support for **Knockout Tour Lounge** & **Mario Kart 8 Deluxe** with a gamemode selector button. <br>
+Made with the help of [Mio Xenoblade](https://github.com/mio-xenoblade/mkw-lounge-tracker)'s **24p support** <br>
+Optional: merged somes **features** from [TechyAlex](https://github.com/TechyAlex/mkw-lounge-tracker)'s fork.
 
 ## Overview
 
