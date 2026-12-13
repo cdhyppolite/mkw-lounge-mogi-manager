@@ -97,6 +97,33 @@ export class Roster {
 
 		const tier = first?.match(/Tier (\w+)$/);
 		const isSQHeader = !tier && first?.match(/^Room\s+\d+/i);
+		// MKC uses a Room header too, but its player rows include a friend code instead of MMR.
+		const isMkcHeader = isSQHeader && lines.some(line => /\|\s*.+\((?:\d{4}-\d{4}-\d{4}|\d{12})\)$/.test(line));
+		if (isMkcHeader) {
+			// A row may list teammates with " + "; only the in-game name after "|" is used.
+			const memberPattern = /^(.+?)\s*\|\s*(.+?)\s+\((\d{4}-\d{4}-\d{4}|\d{12})\)$/;
+			const mkcRows = lines.map(line => line.split(/\s+\+\s+/).map(member => {
+				const match = memberPattern.exec(member);
+				if (!match) throw new Error(t('rosterSetup.badLine', { line }));
+				return match[2].trim();
+			}));
+			const teamSize = mkcRows[0]?.length ?? 0;
+			// Keep team rows consistent so a malformed roster cannot silently shift team membership.
+			if (!teamSize || mkcRows.some(players => players.length !== teamSize)) {
+				const invalidRow = lines[mkcRows.findIndex(players => players.length !== teamSize)];
+				throw new Error(t('rosterSetup.badLine', { line: invalidRow ?? first }));
+			}
+
+			const roster = new Roster('SQ');
+			// Each input row is one seed; MKC rosters have no MMR, so store zero for every player.
+			mkcRows.forEach((players, rowIndex) => {
+				const seed = rowIndex + 1;
+				players.forEach((name, playerIndex) => {
+					roster.add(new Player(`seed-${seed}-${playerIndex}`, name, seed, 0));
+				});
+			});
+			return roster;
+		}
 		if( !tier && !isSQHeader) throw new Error(t('rosterSetup.badLine', { line:first }));
 		const roster = new Roster(tier ? tier[1] : 'SQ');
 		const re = /^(\d+)\.\s+(.*?)\s+\((\d+)\s*MMR\)$/;

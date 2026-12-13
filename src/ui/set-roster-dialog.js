@@ -11,7 +11,7 @@ function makeDialog() {
 		<form method="dialog" class="modal">
 			<h3>${t('rosterSetup.title')}</h3>
 			<p class="muted">${t('rosterSetup.instructions', { count: MAX_ROSTER_SIZE })}</p>
-			<textarea rows="${MAX_ROSTER_SIZE}" placeholder="Room 1 MMR: 9999 - Tier A&#xA;1. Player1, Player2 (9999 MMR)&#xA;...&#xA;&#xA;-- or for a war --&#xA;&#xA;WAR - Tag1 vs Tag2&#xA;1. P1, P2, P3, P4, P5, P6&#xA;2. P7, P8, P9, P10, P11, P12"></textarea>
+			<textarea rows="${MAX_ROSTER_SIZE}" placeholder="Room 1 MMR: 9999 - Tier A&#xA;1. Player1, Player2 (9999 MMR)&#xA;...&#xA;&#xA;-- or for a war --&#xA;&#xA;WAR - Tag1 vs Tag2&#xA;1. P1, P2, P3, P4, P5, P6&#xA;2. P7, P8, P9, P10, P11, P12 &#xA;&#xA;-- or for MKCentral Tournament --&#xA;&#xA;Room 1&#xA;RegistryName1 | Player1 (0000-0000-0000)&#xA;Name1 / Name2 | Player2 (1111-1111-1111)&#xA;..."></textarea>
 			<footer>
 				<button type="button" value="cancel">${t('cancel')}</button>
 				<button type="button" class="btn--primary">${t('confirm')}</button>
