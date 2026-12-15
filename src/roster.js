@@ -97,6 +97,7 @@ export class Roster {
 
 		const tier = first?.match(/Tier (\w+)$/);
 		const isSQHeader = !tier && first?.match(/^Room\s+\d+/i);
+
 		// MKC uses a Room header too, but its player rows include a friend code instead of MMR.
 		const isMkcHeader = isSQHeader && lines.some(line => /\|\s*.+\((?:\d{4}-\d{4}-\d{4}|\d{12})\)$/.test(line));
 		if (isMkcHeader) {
@@ -112,6 +113,18 @@ export class Roster {
 			if (!teamSize || mkcRows.some(players => players.length !== teamSize)) {
 				const invalidRow = lines[mkcRows.findIndex(players => players.length !== teamSize)];
 				throw new Error(t('rosterSetup.badLine', { line: invalidRow ?? first }));
+			}
+
+			// Add CPUs to not full MKC roster
+			let playerCount = mkcRows.length * teamSize;
+			const targetSize = playerCount <= MAX_ROSTER_SIZE / 2
+				? MAX_ROSTER_SIZE / 2
+				: playerCount < MAX_ROSTER_SIZE ? MAX_ROSTER_SIZE : playerCount;
+			let cpuNumber = 1;
+			while (playerCount < targetSize) {
+				const missingPlayers = Math.min(teamSize, targetSize - playerCount);
+				mkcRows.push(Array.from({ length: missingPlayers }, () => `CPU ${cpuNumber++}`));
+				playerCount += missingPlayers;
 			}
 
 			const roster = new Roster('SQ');
