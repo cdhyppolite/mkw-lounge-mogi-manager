@@ -50,7 +50,10 @@ export default {
 			instructions: "Füge {count} Spieler ein:",
 			wrongLength: "Erwartet: {count} Spieler, erhalten: {actual}.",
 			badLine: "Ungültige Zeile: „{line}“",
-			rosterLoaded: "Liste geladen!"
+			rosterLoaded: "Liste geladen!",
+			raceCountTitle: "Anzahl der Rennen auswählen",
+			raceCountInstructions: "Wähle die Anzahl der Rennen für diese MKC-Liste:",
+			raceCountCustom: "Manuell eingeben"
 		},
 
 		capture: {

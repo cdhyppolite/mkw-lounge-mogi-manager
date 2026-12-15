@@ -48,7 +48,10 @@ export default {
 			instructions: "Paste {count} players:",
 			wrongLength: "Expected {count} players, got {actual}.",
 			badLine: "Bad line: “{line}”",
-			rosterLoaded: "Roster loaded!"
+			rosterLoaded: "Roster loaded!",
+			raceCountTitle: "Select race count",
+			raceCountInstructions: "Choose the number of races for this MKC roster:",
+			raceCountCustom: "Enter manually"
 		},
 		capture: {
 			camera: "Camera",

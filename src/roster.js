@@ -21,6 +21,10 @@ export class Roster {
 	#isWar = false;
 	get isWar() { return this.#isWar; }
 
+	/** @type {boolean} */
+	#isMkc = false;
+	get isMkc() { return this.#isMkc; }
+
 	/** @type {string[]} */
 	#warTags = [];
 	get warTags() { return this.#warTags; }
@@ -128,6 +132,7 @@ export class Roster {
 			}
 
 			const roster = new Roster('SQ');
+			roster.#isMkc = true;
 			// Each input row is one seed; MKC rosters have no MMR, so store zero for every player.
 			mkcRows.forEach((players, rowIndex) => {
 				const seed = rowIndex + 1;

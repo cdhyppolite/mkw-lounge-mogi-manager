@@ -50,7 +50,10 @@ export default {
 			instructions: "Collez {count} joueurs :",
 			wrongLength: "{count} joueurs attendus, {actual} trouvés.",
 			badLine: "Ligne invalide : « {line} »",
-			rosterLoaded: "Liste chargée !"
+			rosterLoaded: "Liste chargée !",
+			raceCountTitle: "Choisir le nombre de courses",
+			raceCountInstructions: "Choisissez le nombre de courses pour cette liste MKC :",
+			raceCountCustom: "Saisir manuellement"
 		},
 
 		capture: {

@@ -1,8 +1,88 @@
 import { t } from "../i18n/i18n.js";
 import { getGameMode } from "../util.js";
 import { Roster, MAX_ROSTER_SIZE, getAllowedRosterSizes } from "../roster.js";
+import { getAltRaceCounts, setRaceCountForMode } from "../mogi.js";
 import { error, success } from "./toast.js";
 import { setupGameModeSwitcher } from "./game-mode-switcher.js";
+
+/**
+ * Opens a dialog to choose the race count for an MKC roster.
+ * @param {string} mode
+ * @returns {Promise<number|null>}
+ */
+function requestRaceCount(mode) {
+	return new Promise(resolve => {
+		// Suggest two race counts or allow manual entry
+		const counts = getAltRaceCounts(mode);
+		const dialog = document.createElement('dialog');
+		dialog.innerHTML = `
+			<form method="dialog" class="modal">
+				<h3>${t('rosterSetup.raceCountTitle')}</h3>
+				<p>${t('rosterSetup.raceCountInstructions')}</p>
+				<label><input type="radio" name="race-count" value="regular" checked />
+					${counts[1]}</label>
+				<label><input type="radio" name="race-count" value="suggested" />
+					${counts[0]}</label>
+				<label><input type="radio" name="race-count" value="custom" />
+					${t('rosterSetup.raceCountCustom')}</label>
+				<input type="text" inputmode="numeric" pattern="0*[1-9][0-9]*" required aria-label="${t('rosterSetup.raceCountCustom')}" />
+				<footer>
+					<button type="button" value="cancel">${t('cancel')}</button>
+					<button type="button" value="confirm" class="btn--primary">${t('confirm')}</button>
+				</footer>
+			</form>
+		`;
+		const radios = /** @type {NodeListOf<HTMLInputElement>} */(dialog.querySelectorAll('input[type=radio]'));
+		const customInput = /** @type {HTMLInputElement} */(dialog.querySelector('input[inputmode=numeric]'));
+		const cancel = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=cancel]'));
+		const confirm = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=confirm]'));
+		let settled = false;
+		const finish = (count) => {
+			// Prevent against resolving the choice twice through overlapping close events.
+			if (settled) return;
+			settled = true;
+			dialog.close();
+			resolve(count);
+		};
+
+		document.body.append(dialog);
+		dialog.addEventListener('close', () => {
+			dialog.remove();
+			if (!settled) {
+				settled = true;
+				resolve(null);
+			}
+		});
+		cancel.addEventListener('click', () => finish(null));
+		// Restrict both typing and pasting to digits; the required pattern also rejects zero.
+		customInput.addEventListener('beforeinput', event => {
+			if (event.data !== null && /\D/.test(event.data)) event.preventDefault();
+		});
+		customInput.addEventListener('paste', event => {
+			if (/\D/.test(event.clipboardData?.getData('text') ?? '')) event.preventDefault();
+		});
+		customInput.addEventListener('input', () => {
+			if (/\D/.test(customInput.value)) customInput.value = '';
+			const customRadio = radios[2];
+			customRadio.checked = true;
+		});
+		confirm.addEventListener('click', () => {
+			const selection = [...radios].find(radio => radio.checked)?.value;
+			if (selection === 'custom') {
+				if (!customInput.checkValidity()) {
+					customInput.reportValidity();
+					return;
+				}
+				const count = Number(customInput.value);
+				finish(count);
+				return;
+			}
+			finish(selection === 'suggested' ? counts[0] : counts[1]);
+		});
+		dialog.showModal();
+		radios[0].focus();
+	});
+}
 
 
 function makeDialog() {
@@ -51,16 +131,28 @@ export function requestRoster(btn) {
 			cancel.addEventListener('click', () => {
 				dialog.close();
 			});
-			confirm.addEventListener('click', () => {
+			confirm.addEventListener('click', async () => {
+				confirm.disabled = true;
 				try {
 					const roster = Roster.parse(input.value);
 					const allowedSizes = getAllowedRosterSizes(getGameMode());
 					if( !allowedSizes.includes(roster.size) ) throw new Error(t('rosterSetup.wrongLength', { count: allowedSizes.join(' / '), actual: roster.size }));
+					if (roster.isMkc) {
+						// MKC rosters can use a non-standard race count for their game mode.
+						const raceCount = await requestRaceCount(getGameMode());
+						if (raceCount === null) {
+							confirm.disabled = false;
+							input.focus();
+							return;
+						}
+						setRaceCountForMode(getGameMode(), raceCount);
+					}
 					dialog.close();
 					success(t('rosterSetup.rosterLoaded'));
 					resolve(roster);
 				} catch(err) {
 					error(/** @type {any} */(err).message || err);
+					confirm.disabled = false;
 				}
 			});
 		});

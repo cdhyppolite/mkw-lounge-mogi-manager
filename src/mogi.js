@@ -5,8 +5,29 @@ import { onLocaleChange, t } from './i18n/i18n.js';
 import { Team } from './team.js';
 import { getGameMode } from './util.js';
 
+/** @type {Map<string, number>} */
+const raceCountOverrides = new Map();
+
+/**
+ * @param {string} mode
+ */
+export function getAltRaceCounts(mode) {
+	return mode === 'ko' ? [3, 5] : [8, 12];
+}
+
 export function getRaceCount() {
-	return getGameMode() === 'ko' ? 5 : 12;
+	const mode = getGameMode();
+	return raceCountOverrides.get(mode) ?? (mode === 'ko' ? 5 : 12);
+}
+
+/**
+ * Store an MKC roster's selected race count for the current game mode.
+ * @param {string} mode
+ * @param {number} count
+ */
+export function setRaceCountForMode(mode, count) {
+	if (!Number.isInteger(count) || count < 1) throw new Error(`Invalid race count for ${mode}: ${count}`);
+	raceCountOverrides.set(mode, count);
 }
 
 export class Mogi extends EventTarget {

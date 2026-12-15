@@ -45,7 +45,10 @@ export default {
 			instructions: '{count}人のプレイヤーを貼り付けてください:',
 			wrongLength: '{count}人を想定しましたが、{actual}人になっています。',
 			badLine: '無効な行: 「{line}」',
-			rosterLoaded: '一覧を読み込みました！'
+			rosterLoaded: '一覧を読み込みました！',
+			raceCountTitle: 'レース数を選択',
+			raceCountInstructions: 'このMKCロスターのレース数を選択してください:',
+			raceCountCustom: '手動で入力'
 		},
 
 		capture: {
