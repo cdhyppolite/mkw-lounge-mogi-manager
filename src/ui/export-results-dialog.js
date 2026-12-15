@@ -45,14 +45,16 @@ function formatWarResults(mogi) {
  */
 function formatResults(mogi, mode="q") {
 	const scores = mogi.calculatePlayerScores();
-	const scoresArray = [...scores.values()];
-	const roster = [...mogi.roster];
+
+	// Exclude CPU player for not full MKC roster
+	const roster = [...mogi.roster].filter(p => !/^CPU \d+$/.test(p.name));
+	const scoresArray = roster.map(p => scores.get(p.id) ?? 0);
 	const marker = mogi.roster.tier;
 	return `!submit ${mogi.playersPerTeam} ${marker}\n` + roster.map((p,i) => {
 		const score = scores.get(p.id) ?? 0;
 		const rank = scoresArray.filter(x => x > score).length + 1;
 		return (mogi.playersPerTeam > 1 && i % mogi.playersPerTeam === 0 && mode === "sq" ? `Team ${p.seed} - ${mogi.teamBySeed(p.seed)?.tag || toLetter(p.seed)}\n` : '')
-			+ `${p.nameOfPlayerToCredit(rank, mogi.roster.size)} ${mode === "sq" ? '[] ' : ''}${score}`
+			+ `${p.nameOfPlayerToCredit(rank, roster.length)} ${mode === "sq" ? '[] ' : ''}${score}`
 			+ (mogi.playersPerTeam > 1 && (i+1) % mogi.playersPerTeam === 0 ? '\n' : '');
 	}).join('\n').trim();
 }
