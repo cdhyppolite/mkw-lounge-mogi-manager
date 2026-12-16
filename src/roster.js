@@ -66,10 +66,11 @@ export class Roster {
 	/** @param {string} input */
 	static parse(input) {
 		const lines = input.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-		const first = lines.shift();
+		const first = lines[0];
 
 		const warHeader = first?.match(/^WAR\s*-\s*(.+?)\s+vs\s+(.+)$/i);
 		if (warHeader) {
+			lines.shift();
 			const WAR_TEAM_SIZE = 6;
 			const tags = [warHeader[1].trim(), warHeader[2].trim()];
 			const roster = new Roster('WAR');
@@ -100,11 +101,12 @@ export class Roster {
 		}
 
 		const tier = first?.match(/Tier (\w+)$/);
-		const isSQHeader = !tier && first?.match(/^Room\s+\d+/i);
+		const hasRoomHeader = /^Room\s+\d+/i.test(first ?? '');
+		if (hasRoomHeader) lines.shift();
 
-		// MKC uses a Room header too, but its player rows include a friend code instead of MMR.
-		const isMkcHeader = isSQHeader && lines.some(line => /\|\s*.+\((?:\d{4}-\d{4}-\d{4}|\d{12})\)$/.test(line));
-		if (isMkcHeader) {
+		// MKC roster rows can be recognized by their friend-code format, with or without a Room header.
+		const isMkcRoster = lines.some(line => /\|\s*.+\((?:\d{4}-\d{4}-\d{4}|\d{12})\)$/.test(line));
+		if (isMkcRoster) {
 			// A row may list teammates with " + "; only the in-game name after "|" is used.
 			const memberPattern = /^(.+?)\s*\|\s*(.+?)\s+\((\d{4}-\d{4}-\d{4}|\d{12})\)$/;
 			const mkcRows = lines.map(line => line.split(/\s+\+\s+/).map(member => {
@@ -131,7 +133,7 @@ export class Roster {
 				playerCount += missingPlayers;
 			}
 
-			const roster = new Roster('SQ');
+			const roster = new Roster(hasRoomHeader ? 'SQ' : '?');
 			roster.#isMkc = true;
 			// Each input row is one seed; MKC rosters have no MMR, so store zero for every player.
 			mkcRows.forEach((players, rowIndex) => {
@@ -142,8 +144,7 @@ export class Roster {
 			});
 			return roster;
 		}
-		if( !tier && !isSQHeader) throw new Error(t('rosterSetup.badLine', { line:first }));
-		const roster = new Roster(tier ? tier[1] : 'SQ');
+		const roster = new Roster(tier ? tier[1] : '?');
 		const re = /^(\d+)\.\s+(.*?)\s+\((\d+)\s*MMR\)$/;
 		for( const line of lines) {
 			const m = re.exec(line);
