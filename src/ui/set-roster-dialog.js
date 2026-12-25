@@ -90,7 +90,7 @@ function makeDialog() {
 	dialog.innerHTML = `
 		<form method="dialog" class="modal">
 			<h3>${t('rosterSetup.title')}</h3>
-			<p class="muted">${t('rosterSetup.instructions', { count: MAX_ROSTER_SIZE })}</p>
+			<p class="muted">${t('rosterSetup.instructions', { count: getAllowedRosterSizes(getGameMode()).join(' / ') })}</p>
 			<textarea rows="${MAX_ROSTER_SIZE}" placeholder="Room 1 MMR: 9999 - Tier A&#xA;1. Player1, Player2 (9999 MMR)&#xA;...&#xA;&#xA;-- or for a war --&#xA;&#xA;WAR - Tag1 vs Tag2&#xA;1. P1, P2, P3, P4, P5, P6&#xA;2. P7, P8, P9, P10, P11, P12 &#xA;&#xA;-- or for MKCentral Tournament --&#xA;&#xA;Room 1&#xA;RegistryName1 | Player1 (0000-0000-0000)&#xA;Name1 / Name2 | Player2 (1111-1111-1111)&#xA;..."></textarea>
 			<footer>
 				<button type="button" value="cancel">${t('cancel')}</button>
@@ -99,6 +99,7 @@ function makeDialog() {
 		</form>
 	`;
 	const input = /** @type {HTMLTextAreaElement} */(dialog.querySelector('textarea'));
+	const instructions = /** @type {HTMLParagraphElement} */(dialog.querySelector('.muted'));
 	const cancel = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=cancel]'));
 	const confirm = /** @type {HTMLButtonElement} */(dialog.querySelector('.btn--primary'));
 	const mainGameMode = /** @type {HTMLSelectElement} */(document.getElementById('gameMode'));
@@ -108,6 +109,9 @@ function makeDialog() {
 	dialogGameMode.addEventListener('change', () => {
 		mainGameMode.value = dialogGameMode.value;
 		mainGameMode.dispatchEvent(new Event('change', { bubbles: true }));
+		instructions.textContent = t('rosterSetup.instructions', {
+			count: getAllowedRosterSizes(dialogGameMode.value).join(' / ')
+		});
 	});
 	cancel.before(dialogGameMode);
 	const spacer = document.createElement('ins');
