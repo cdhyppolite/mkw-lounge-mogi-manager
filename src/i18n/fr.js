@@ -13,6 +13,10 @@ export default {
 		confirm: "Confirmer",
 		cancel: "Annuler",
 		blank: "—",
+		settings: {
+			title: "Paramètres",
+			forceManualResolveIfSimilar: "Demander la résolution manuelle des noms similaires"
+		},
 
 		landingPage: {
 			lead: "Capture, OCR, score ; directement dans votre navigateur. Aucun logiciel à installer, aucun envoi.",

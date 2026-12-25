@@ -84,6 +84,10 @@ function updateStaticElements() {
 		if( !(el instanceof HTMLElement)) return;
 		el.innerHTML = t(el.dataset.i18n || '');
 	});
+	document.querySelectorAll('[data-i18n-title]').forEach(el => {
+		if( !(el instanceof HTMLElement)) return;
+		el.title = t(el.dataset.i18nTitle || '');
+	});
 }
 
 export function initI18n() {

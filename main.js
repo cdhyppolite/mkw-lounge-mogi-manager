@@ -11,8 +11,9 @@ import { setupOverlay } from "./src/ui/overlay-toggle.js";
 import { connectScoreboard, connectScoreboardScreenshotter } from "./src/ui/scoreboard.js";
 import { requestRoster } from "./src/ui/set-roster-dialog.js";
 import { setTeamModeForOcrEnabled } from "./src/capture.js";
+import { setForceManualResolveIfSimilar } from "./src/ocr.js";
 import { t } from "./src/i18n/i18n.js";
-import { getGameMode, isDebugMode } from "./src/util.js";
+import { Config, getGameMode, isDebugMode } from "./src/util.js";
 
 async function main() {
 	const step1 = /** @type {HTMLDivElement} */(document.getElementById('step1'));
@@ -21,9 +22,16 @@ async function main() {
 	const localeSelect = /** @type {HTMLSelectElement} */(document.getElementById('locale'));
 	const gameModeSelect = /** @type {HTMLSelectElement} */(document.getElementById('gameMode'));
 	const teamOcrToggle = /** @type {HTMLButtonElement} */(document.getElementById('teamOcr'));
+	const forceManualResolveToggle = /** @type {HTMLInputElement} */(document.getElementById('forceManualResolveIfSimilar'));
 
 	setupLocaleSwitcher(localeSelect);
 	const lockGameModeToRosterSize = setupGameModeSwitcher(gameModeSelect);
+	forceManualResolveToggle.checked = Config.get('forceManualResolveIfSimilar', 'off') === 'on';
+	setForceManualResolveIfSimilar(forceManualResolveToggle.checked);
+	forceManualResolveToggle.addEventListener('change', () => {
+		Config.set('forceManualResolveIfSimilar', forceManualResolveToggle.checked ? 'on' : 'off');
+		setForceManualResolveIfSimilar(forceManualResolveToggle.checked);
+	});
 	teamOcrToggle.addEventListener('click', () => {
 		const enabled = teamOcrToggle.getAttribute('aria-pressed') !== 'true';
 		const labelKey = enabled ? 'capture.teamModeAuto' : 'capture.teamModeDisabled';

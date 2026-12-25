@@ -3,7 +3,7 @@ import { preprocessCrop, snapshotBlobUrlFromCanvas } from './capture.js';
 import { areNamesSimilar, normalizeName } from './player.js';
 import { Placement } from './race.js';
 import { manualResolve } from './ui/manual-resolution-dialog.js';
-import { isDebugMode, isGame8dx, popcount } from './util.js';
+import { Config, isDebugMode, isGame8dx, popcount } from './util.js';
 
 /** @typedef {import("./roster.js").Roster} Roster */
 /**
@@ -250,7 +250,12 @@ function solveAssignmentDP(cost) {
 
 let _worker = /** @type {any} */(null);
 // Enable manual resolution when two player names are too similar to distinguish reliably.
-let forceManualResolveIfSimilar = true;
+let forceManualResolveIfSimilar = Config.get('forceManualResolveIfSimilar', 'off') === 'on';
+
+/** @param {boolean} enabled */
+export function setForceManualResolveIfSimilar(enabled) {
+	forceManualResolveIfSimilar = enabled;
+}
 
 async function getWorker() {
 	if (_worker) return _worker;

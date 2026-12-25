@@ -13,6 +13,10 @@ export default {
 		confirm: "Bestätigen",
 		cancel: "Abbrechen",
 		blank: "—",
+		settings: {
+			title: "Einstellungen",
+			forceManualResolveIfSimilar: "Ähnliche Namen manuell zuordnen lassen"
+		},
 
 		landingPage: {
 			lead: "Capture, OCR, Punkte ; direkt im Browser. Keine Installation, kein Upload.",

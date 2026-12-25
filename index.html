@@ -11,7 +11,16 @@
 	<header class="row">
 		<h1 style="font-size: 18px; font-weight: 600; margin:0" data-i18n="title">MKW Mogi Manager</h1>
 		<ins class="spacer"></ins>
-		<button type="button" id="teamOcr" class="button" aria-pressed="true" data-i18n="capture.teamModeAuto">Équipes Auto</button>
+		<details class="settings-menu-container">
+			<summary id="settingsButton" class="icon-btn" aria-label="Settings" title="Settings" data-i18n-title="settings.title"><span aria-hidden="true">⚙️</span></summary>
+			<div class="settings-menu">
+				<label class="settings-menu-option">
+					<input type="checkbox" id="forceManualResolveIfSimilar" />
+					<span data-i18n="settings.forceManualResolveIfSimilar">Ask to resolve similar names manually</span>
+				</label>
+				<button type="button" id="teamOcr" class="button" aria-pressed="true" data-i18n="capture.teamModeAuto">Teams Auto</button>
+			</div>
+		</details>
 		<!-- Game mode selector -->
 		<select id="gameMode" aria-label="Select game mode">
 			<option class="gm_vs" value="vs">VS</option>

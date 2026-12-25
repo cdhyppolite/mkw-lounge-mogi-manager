@@ -209,6 +209,44 @@ p {
 	filter: brightness(1.12);
 }
 
+.settings-menu-container {
+	position: relative;
+}
+
+.settings-menu-container > summary {
+	list-style: none;
+	background: #111;
+	color: #e5e5e5;
+	border: 1px solid #333;
+	cursor: pointer;
+}
+
+.settings-menu-container > summary::-webkit-details-marker {
+	display: none;
+}
+
+.settings-menu {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 10;
+	display: flex;
+	min-width: 240px;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+	background: #0f0f0f;
+	border: 1px solid #333;
+	border-radius: 12px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.settings-menu-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
 /* Buttons: semantic variants */
 .btn--primary {
 	background: #0f3a15;
@@ -722,4 +760,3 @@ textarea {
 	bottom: 1rem;
 	z-index: 1000;
 }
-

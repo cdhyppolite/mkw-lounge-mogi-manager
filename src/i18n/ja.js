@@ -13,6 +13,10 @@ export default {
 		confirm: '確認',
 		cancel: 'キャンセル',
 		blank: '—',
+		settings: {
+			title: '設定',
+			forceManualResolveIfSimilar: '似た名前は手動で割り当てる'
+		},
 
 		landingPage: {
 			lead: 'キャプチャ → OCR → 集計をブラウザだけで。インストール不要・アップロード不要。',
