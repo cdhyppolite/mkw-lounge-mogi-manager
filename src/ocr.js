@@ -28,6 +28,7 @@ import { isDebugMode, isGame8dx, popcount } from './util.js';
  * @prop {number} assignedDistance final distance/cost used for this row
  * @prop {boolean} disconnected marked as disconnected due to blank
  * @prop {boolean} revokedAssign assignment revoked for exceeding max edit distance
+ * @prop {boolean} ambiguousName assignment revoked due to similar names
  */
 /**
  * @typedef {Object} OCRDebugReport
@@ -248,6 +249,9 @@ function solveAssignmentDP(cost) {
 
 
 let _worker = /** @type {any} */(null);
+// Enable manual resolution when two player names are too similar to distinguish reliably.
+let forceManualResolveIfSimilar = true;
+
 async function getWorker() {
 	if (_worker) return _worker;
 	_worker = await Tesseract.createWorker('eng', 1, { logger: () => { } }, { load_system_dawg: 'F', load_freq_dawg: 'F' });
@@ -303,7 +307,7 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 				ocrText: '', confidence: 0,
 				normalized: '', wasBlank: true,
 				assignedTo: null, assignedDistance: 0,
-				disconnected: true, revokedAssign: false
+				disconnected: true, revokedAssign: false, ambiguousName: false
 			});
 			continue;
 		}
@@ -317,7 +321,7 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 			ocrText: best, confidence: Math.round(conf),
 			normalized: normalizeName(best), wasBlank: false,
 			assignedTo: null, assignedDistance: 0,
-			disconnected: false, revokedAssign: false
+			disconnected: false, revokedAssign: false, ambiguousName: false
 		});
 	}
 
@@ -422,6 +426,52 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 		else if (assignedDist[j] > maxEditDistance) {
 			placements[j] = placements[j].withPlayerIdAndResolvedName(null, placements[j].ocrText);
 			if( dbg && dbg.rows[j] ) dbg.rows[j].revokedAssign = true;
+		}
+	}
+
+	if (forceManualResolveIfSimilar) {
+		// Compare normalized names only when they have the same length.
+		// A Levenshtein distance of at most 10% marks a pair as similar.
+		/** @type {Set<number>} */
+		const ambiguousRows = new Set();
+		/**
+		 * @param {string} a
+		 * @param {string} b
+		 */
+		const isVerySimilar = (a, b) => {
+			if (!a || a.length !== b.length) return false;
+			return levenshteinWeighted(a, b, { ins: 1, del: 1, sub: 1 }) / a.length <= 0.1;
+		};
+
+		// OCR results can be confused with each other, even when the assignment found a best match.
+		for (let i = 0; i < ocrRows; i++) {
+			if (isBlankCol[i]) continue;
+			for (let j = i + 1; j < ocrRows; j++) {
+				if (!isBlankCol[j] && isVerySimilar(normRows[i], normRows[j])) {
+					ambiguousRows.add(i);
+					ambiguousRows.add(j);
+				}
+			}
+		}
+
+		// Similar roster names are also ambiguous when both players appear on the scoreboard.
+		for (let i = 0; i < playerCount; i++) {
+			for (let j = i + 1; j < playerCount; j++) {
+				if (!isVerySimilar(targetNorm[i], targetNorm[j])) continue;
+				const firstRow = assign[i];
+				const secondRow = assign[j];
+				if (firstRow >= 0 && secondRow >= 0 && !isBlankCol[firstRow] && !isBlankCol[secondRow]) {
+					ambiguousRows.add(firstRow);
+					ambiguousRows.add(secondRow);
+				}
+			}
+		}
+
+		// Revoke automatic matches for all ambiguous rows so the resolver asks the user.
+		for (const row of ambiguousRows) {
+			if (!placements[row].playerId) continue;
+			placements[row] = placements[row].withPlayerIdAndResolvedName(null, placements[row].ocrText);
+			if (dbg?.rows[row]) dbg.rows[row].ambiguousName = true;
 		}
 	}
 

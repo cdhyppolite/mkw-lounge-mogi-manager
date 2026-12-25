@@ -80,6 +80,7 @@ function computeScale(imgEl) {
  */
 function rowBadgeText(row) {
 	if (row.wasBlank) return 'blank';
+	if (row.ambiguousName) return 'manual (similar names)';
 	if (row.revokedAssign) return `revoked (${row.assignedDistance})`;
 	if (Number.isFinite(row.assignedDistance) && row.assignedDistance > 0) return `cost ${row.assignedDistance}`;
 	return 'ok';
@@ -102,7 +103,7 @@ function drawOverlay(overlay, imgEl, report, showLabels) {
 
 		// Status classes
 		if (r.wasBlank || r.disconnected) box.classList.add('is-blank');
-		else if (r.revokedAssign) box.classList.add('is-revoked');
+		else if (r.revokedAssign || r.ambiguousName) box.classList.add('is-revoked');
 		else box.classList.add('is-assigned');
 
 		// Position/size scaled from natural coords
@@ -146,7 +147,7 @@ function buildRowsList(rowsWrap, report) {
 		const meta = document.createElement('div');
 		meta.className = 'ocrdbg-row-meta';
 		const lines = [
-			`#${r.idx + 1} ${r.wasBlank ? 'blank' : (r.revokedAssign ? 'revoked' : 'assigned')}`,
+			`#${r.idx + 1} ${r.wasBlank ? 'blank' : (r.ambiguousName ? 'manual (similar names)' : (r.revokedAssign ? 'revoked' : 'assigned'))}`,
 			`ocr: ${r.ocrText || '—'}`,
 			`norm: ${r.normalized || '—'}`,
 			`conf: ${Number.isFinite(r.confidence) ? r.confidence : 0}`,
