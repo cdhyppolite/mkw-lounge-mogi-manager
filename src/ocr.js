@@ -1,6 +1,6 @@
 import Tesseract from 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js';
 import { preprocessCrop, snapshotBlobUrlFromCanvas } from './capture.js';
-import { normalizeName } from './player.js';
+import { areNamesSimilar, normalizeName } from './player.js';
 import { Placement } from './race.js';
 import { manualResolve } from './ui/manual-resolution-dialog.js';
 import { isDebugMode, isGame8dx, popcount } from './util.js';
@@ -267,9 +267,10 @@ const scratch = document.createElement('canvas');
  * @param {Roster} roster
  * @param {boolean} teamMode
  * @param {number} placementDisplayOffset
+ * @param {boolean} allowFinalPlayerAutoAssign Whether the resolver may infer the last unmatched player
  * @returns {Promise<Placement[]>}
  */
-export async function processResultsScreen(canvas, nameRects, roster, teamMode=false, excludeIds=new Set(), placementDisplayOffset=0) {
+export async function processResultsScreen(canvas, nameRects, roster, teamMode=false, excludeIds=new Set(), placementDisplayOffset=0, allowFinalPlayerAutoAssign=true) {
 	const dbg = isDebugMode() ? startNewDebugReport() : null;
 	const whitelist = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -#★☆♪→←↑↓?',
 		levCosts = { ins: 3, del: 1, sub: 2 },
@@ -431,23 +432,14 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 
 	if (forceManualResolveIfSimilar) {
 		// Compare normalized names only when they have the same length.
-		// A Levenshtein distance of at most 10% marks a pair as similar.
 		/** @type {Set<number>} */
 		const ambiguousRows = new Set();
-		/**
-		 * @param {string} a
-		 * @param {string} b
-		 */
-		const isVerySimilar = (a, b) => {
-			if (!a || a.length !== b.length) return false;
-			return levenshteinWeighted(a, b, { ins: 1, del: 1, sub: 1 }) / a.length <= 0.1;
-		};
 
 		// OCR results can be confused with each other, even when the assignment found a best match.
 		for (let i = 0; i < ocrRows; i++) {
 			if (isBlankCol[i]) continue;
 			for (let j = i + 1; j < ocrRows; j++) {
-				if (!isBlankCol[j] && isVerySimilar(normRows[i], normRows[j])) {
+				if (!isBlankCol[j] && areNamesSimilar(normRows[i], normRows[j])) {
 					ambiguousRows.add(i);
 					ambiguousRows.add(j);
 				}
@@ -457,7 +449,7 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 		// Similar roster names are also ambiguous when both players appear on the scoreboard.
 		for (let i = 0; i < playerCount; i++) {
 			for (let j = i + 1; j < playerCount; j++) {
-				if (!isVerySimilar(targetNorm[i], targetNorm[j])) continue;
+				if (!areNamesSimilar(targetNorm[i], targetNorm[j])) continue;
 				const firstRow = assign[i];
 				const secondRow = assign[j];
 				if (firstRow >= 0 && secondRow >= 0 && !isBlankCol[firstRow] && !isBlankCol[secondRow]) {
@@ -484,7 +476,9 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 			placements[missingIndex] = placements[missingIndex].withPlayerIdAndResolvedName(remaining[0].id, remaining[0].activePlayer.name);
 		}
 		else {
-			const confirmed = await manualResolve(placements, remaining, placementDisplayOffset);
+			// On the first half of a 24-player race, unshown players are still available,
+			// so the resolver must not assume the final unmatched player is the only candidate.
+			const confirmed = await manualResolve(placements, remaining, placementDisplayOffset, allowFinalPlayerAutoAssign);
 			if (!confirmed) {
 				if( dbg ) dbg.outcome = 'manual_cancelled';
 				const err = new Error('Manual resolve canceled');

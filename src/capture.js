@@ -146,7 +146,8 @@ export async function captureResultsScreen(video, mogi) {
 
 			const base = captureFrame(video);
 			// this may throw MANUAL_CANCELLED or NO_SCOREBOARD
-			const placements = await processResultsScreen(base, gameModeResultsRects, mogi.roster, teamMode);
+			const isFirstHalfOf24p = mogi.roster.is24p && (!isKo || teamMode);
+			const placements = await processResultsScreen(base, gameModeResultsRects, mogi.roster, teamMode, new Set(), 0, !isFirstHalfOf24p);
 			// Only if successful, make the snapshot and push the race
 			const snapshotUrlTop12 = await snapshotBlobUrlFromCanvas(base);
 			const race = new Race(Date.now(), placements, snapshotUrlTop12);

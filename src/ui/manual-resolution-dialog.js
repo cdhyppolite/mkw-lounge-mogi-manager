@@ -2,6 +2,7 @@
 /** @typedef {import("../player.js").Player} Player */
 
 import { fmt, t } from "../i18n/i18n.js";
+import { areNamesSimilar } from "../player.js";
 import { toLetter } from "../util.js";
 
 function makeDialog() {
@@ -28,9 +29,10 @@ function makeDialog() {
  * @param {Placement[]} placements
  * @param {Player[]} remaining
  * @param {number} placementDisplayOffset
+ * @param {boolean} allowFinalPlayerAutoAssign
  * @returns {Promise<boolean>} true = confirmed/applied, false = canceled
  */
-export function manualResolve(placements, remaining, placementDisplayOffset=0) {
+export function manualResolve(placements, remaining, placementDisplayOffset=0, allowFinalPlayerAutoAssign=true) {
 	return new Promise((resolve) => {
 		const { dialog, grid, cancel, confirm } = makeDialog();
 		grid.innerHTML = '';
@@ -41,7 +43,7 @@ export function manualResolve(placements, remaining, placementDisplayOffset=0) {
 			const y1 = document.createElement('div'); y1.className = 'mono muted'; y1.textContent = fmt.place(row.placement + placementDisplayOffset);
 			const y2 = document.createElement('div'); y2.textContent = t('capture.ocrResult', { ocrText: row.ocrText, ocrConfidence: row.ocrConfidence });
 			const y3 = document.createElement('div');
-			const sel = document.createElement('select'); sel.dataset.placement = String(row.placement);
+			const sel = document.createElement('select'); sel.dataset.placement = String(row.placement); sel.dataset.ocrText = row.ocrText;
 			sel.add(new Option(t('manualResolution.selectPlayer'), ''));
 			for (const p of remaining) {
 				const teamLabel = p.team ? `(${p.team.tag || toLetter(p.team.seed)}) ` : '';
@@ -58,7 +60,66 @@ export function manualResolve(placements, remaining, placementDisplayOffset=0) {
 				}
 			}
 		};
-		for (const select of selects) select.addEventListener('change', syncDisabledOptions);
+		/**
+		 * Rechecks unresolved rows after each choice and fills an assignment only when
+		 * one player-row match is certain, including the final unmatched player or a
+		 * one-to-one match within a group of similar names.
+		 */
+		const autoAssignCertainMatches = () => {
+			let changed;
+			do {
+				changed = false;
+				const selectedIds = new Set(selects.map(select => select.value).filter(Boolean));
+				const unresolvedSelects = selects.filter(select => !select.value);
+				const availablePlayers = remaining.filter(player => !selectedIds.has(player.id));
+
+				if (allowFinalPlayerAutoAssign && unresolvedSelects.length === 1 && availablePlayers.length === 1) {
+					unresolvedSelects[0].value = availablePlayers[0].id;
+					changed = true;
+					continue;
+				}
+
+				/** @type {({ kind: 'row', select: HTMLSelectElement, name: string } | { kind: 'player', player: Player, name: string })[]} */
+				const nodes = [
+					...selects.map(select => ({ kind: 'row', select, name: select.dataset.ocrText ?? '' })),
+					...remaining.map(player => ({ kind: 'player', player, name: player.activePlayer.ign }))
+				];
+				const visited = new Set();
+				for (let i = 0; i < nodes.length && !changed; i++) {
+					if (visited.has(i)) continue;
+					/** @type {number[]} */
+					const component = [];
+					const pending = [i];
+					visited.add(i);
+					while (pending.length) {
+						const index = pending.pop();
+						component.push(index);
+						for (let j = 0; j < nodes.length; j++) {
+							if (visited.has(j) || !areNamesSimilar(nodes[index].name, nodes[j].name)) continue;
+							visited.add(j);
+							pending.push(j);
+						}
+					}
+
+					const componentRows = component.map(index => nodes[index]).filter(node => node.kind === 'row');
+					const componentPlayers = component.map(index => nodes[index]).filter(node => node.kind === 'player');
+					const hasManualAssignment = componentRows.some(node => node.select.value);
+					const openRows = componentRows.filter(node => !node.select.value);
+					const openPlayers = componentPlayers.filter(node => !selectedIds.has(node.player.id));
+					if (
+						hasManualAssignment &&
+						openRows.length === 1 &&
+						openPlayers.length === 1 &&
+						areNamesSimilar(openRows[0].name, openPlayers[0].name)
+					) {
+						openRows[0].select.value = openPlayers[0].player.id;
+						changed = true;
+					}
+				}
+			} while (changed);
+			syncDisabledOptions();
+		};
+		for (const select of selects) select.addEventListener('change', autoAssignCertainMatches);
 
 		confirm.addEventListener('click', () => {
 			const chosen = selects.map(s => s.value).filter(Boolean);

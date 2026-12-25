@@ -19,6 +19,31 @@ export function normalizeName(s) {
 	);
 }
 
+/**
+ * Checks whether two names are close enough to be considered ambiguous.
+ * Names are normalized first, and only equal-length names within 10% edit distance match.
+ * @param {string} a
+ * @param {string} b
+ */
+export function areNamesSimilar(a, b) {
+	const normA = normalizeName(a);
+	const normB = normalizeName(b);
+	if (!normA || normA.length !== normB.length) return false;
+	let previous = Array.from({ length: normB.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= normA.length; i++) {
+		const current = [i];
+		for (let j = 1; j <= normB.length; j++) {
+			current[j] = Math.min(
+				current[j - 1] + 1,
+				previous[j] + 1,
+				previous[j - 1] + (normA[i - 1] === normB[j - 1] ? 0 : 1)
+			);
+		}
+		previous = current;
+	}
+	return previous[normB.length] / normA.length <= 0.1;
+}
+
 export class Player {
 	/** @type {string} */ #id;
 	get id() { return this.#id; }
