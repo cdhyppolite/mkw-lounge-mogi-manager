@@ -2,6 +2,7 @@
 /** @typedef {import("../player.js").Player} Player */
 
 import { fmt, t } from "../i18n/i18n.js";
+import { toLetter } from "../util.js";
 
 function makeDialog() {
 	const dialog = document.createElement('dialog');
@@ -42,7 +43,10 @@ export function manualResolve(placements, remaining, placementDisplayOffset=0) {
 			const y3 = document.createElement('div');
 			const sel = document.createElement('select'); sel.dataset.placement = String(row.placement);
 			sel.add(new Option(t('manualResolution.selectPlayer'), ''));
-			for (const p of remaining) sel.add(new Option(p.activePlayer.name, p.id));
+			for (const p of remaining) {
+				const teamLabel = p.team ? `(${p.team.tag || toLetter(p.team.seed)}) ` : '';
+				sel.add(new Option(`${teamLabel}${p.activePlayer.name}`, p.id));
+			}
 			y3.appendChild(sel);
 			grid.append(y1, y2, y3);
 		}
