@@ -30,8 +30,7 @@ export function labelTracks(session, tracks, startIndex) {
 		const title = el('h3', {});
 		const context = el('span', { class: 'muted' });
 		const progress = el('div', { class: 'stats-progress' });
-		const img = el('img', { alt: '' });
-		img.addEventListener('error', () => { if (img.src !== placeholderImg) img.src = placeholderImg; });
+		const shots = el('div', { class: 'stats-shot' });
 		const input = el('input', {
 			type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters',
 			'aria-label': t('statsLabeler.trackAbbreviation'), placeholder: t('statsLabeler.placeholder'),
@@ -48,7 +47,7 @@ export function labelTracks(session, tracks, startIndex) {
 
 		const form = el('form', { method: 'dialog', class: 'modal stats-modal stats-labeler' },
 			el('div', { class: 'row stats-labeler-head' }, title, context, el('ins', { class: 'spacer' }), progress),
-			el('div', { class: 'stats-shot' }, img),
+			shots,
 			el('label', { class: 'stats-track-input' }, el('span', {}, t('statsLabeler.question')), input),
 			guessRow,
 			resolved,
@@ -137,8 +136,15 @@ export function labelTracks(session, tracks, startIndex) {
 			context.textContent = me
 				? t('statsLabeler.playerRaceResult', { result: me.dc ? 'DC' : fmt.place(me.placement).trim(), points: me.points })
 				: '';
-			img.src = race.snapshotUrl || placeholderImg;
-			img.alt = t('statsLabeler.resultsAlt', { race: idx + 1 });
+			const snapshotUrls = race.snapshotUrls.length ? race.snapshotUrls : [placeholderImg];
+			shots.replaceChildren(...snapshotUrls.map((url, imageIndex) => {
+				const image = el('img', {
+					src: url,
+					alt: t('statsLabeler.resultsAlt', { race: idx + 1 }) + (snapshotUrls.length > 1 ? ` (${imageIndex + 1})` : ''),
+				});
+				image.addEventListener('error', () => { if (image.src !== placeholderImg) image.src = placeholderImg; });
+				return image;
+			}));
 			input.value = session.labelOf(race) ?? '';
 			const guesses = session.guessesOf(race);
 			guessRow.replaceChildren(...(guesses.length ? [el('span', { class: 'muted' }, session.isAutoLabel(race) ? t('statsLabeler.recognised') : t('statsLabeler.guesses'))] : []),

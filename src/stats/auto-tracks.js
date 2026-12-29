@@ -80,8 +80,9 @@ export class TrackRecognizer extends EventTarget {
 			// One at a time: the image model is the slow part and shares the GPU with the video.
 			this.#queue = this.#queue.then(async () => {
 				try {
-					if (!race.snapshotUrl) { this.#scores.set(ts, null); return; }
-					const { fp, frame } = await readFrame(race.snapshotUrl);
+					const snapshotUrl = race.snapshotUrls[0];
+					if (!snapshotUrl) { this.#scores.set(ts, null); return; }
+					const { fp, frame } = await readFrame(snapshotUrl);
 					this.session.frames.set(ts, frame); // sent with the session if you set this race's track
 					this.#scores.set(ts, scorer(fp));
 				} catch (e) {
@@ -134,8 +135,9 @@ export class TrackRecognizer extends EventTarget {
 export async function readMissingFrames(session) {
 	for (const race of session.races) {
 		const ts = race.timestamp;
-		if (!session.manual.has(ts) || session.frames.has(ts) || !race.snapshotUrl) continue;
-		try { session.frames.set(ts, (await readFrame(race.snapshotUrl)).frame); }
+		const snapshotUrl = race.snapshotUrls[0];
+		if (!session.manual.has(ts) || session.frames.has(ts) || !snapshotUrl) continue;
+		try { session.frames.set(ts, (await readFrame(snapshotUrl)).frame); }
 		catch (e) { console.warn('[tracks] could not read race frame', e); }
 	}
 }

@@ -91,7 +91,7 @@ export async function fingerprints(thumbBlob) {
 
 /**
  * The server's thumbnail of a results screen: the frame scaled to 1920×1080, then to 256×144, JPEG 0.7.
- * @param {string} url Blob/object URL of the captured frame (race.snapshotUrl)
+ * @param {string} url Blob/object URL of a captured results screen (race.snapshotUrls)
  */
 export async function thumbnailOf(url) {
 	const blob = await (await fetch(url)).blob();

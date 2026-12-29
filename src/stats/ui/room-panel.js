@@ -98,8 +98,8 @@ export function createRoomPanel(session, me) {
 
 	const render = () => {
 		heading.textContent = t('statsRoom.title');
-		const t = teams();
-		if (!t) {
+		const roomTeams = teams();
+		if (!roomTeams) {
 			summaryNote.textContent = '';
 			body.replaceChildren(el('p', { class: 'muted' }, t('statsRoom.noMmr')));
 			return;

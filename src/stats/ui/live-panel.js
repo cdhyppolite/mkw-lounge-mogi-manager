@@ -196,10 +196,10 @@ export function createLivePanel(session, recognizer) {
 				: el('span', { class: 'muted stats-live-track' }, working ? t('statsLive.recognising') : recognizer.status === 'ready' ? t('statsLive.notRecognised') : '—');
 
 			const swaps = guesses.map((g, gi) => {
-				const t = tracks?.byAbbr(g);
+				const track = tracks?.byAbbr(g);
 				const b = el('button', {
 					type: 'button', class: `stats-guess${g === label ? ' is-on' : ''}`,
-					title: t('statsLive.guessTitle', { number: gi + 1, track: t ? trackLabel(t) : g }), 'aria-pressed': String(g === label),
+					title: t('statsLive.guessTitle', { number: gi + 1, track: track ? trackLabel(track) : g }), 'aria-pressed': String(g === label),
 				}, el('small', { class: 'muted' }, `${gi + 1}`), ' ', g);
 				b.addEventListener('click', () => choose(race, g));
 				return b;
@@ -225,10 +225,17 @@ export function createLivePanel(session, recognizer) {
 			input.addEventListener('change', apply);
 			input.addEventListener('input', () => { input.classList.remove('stats-error'); input.title = ''; });
 
-			const thumb = el('img', { src: race.snapshotUrl, alt: t('statsLive.raceResultsAlt', { race: i + 1 }), loading: 'lazy' });
+			const thumbnails = race.snapshotUrls.map((url, imageIndex) => {
+				const thumb = el('img', {
+					src: url,
+					alt: t('statsLive.raceResultsAlt', { race: i + 1 }) + (race.snapshotUrls.length > 1 ? ` (${imageIndex + 1})` : ''),
+					loading: 'lazy',
+				});
+				return el('a', { href: url, target: '_blank', rel: 'noreferrer', class: 'stats-live-thumb' }, thumb);
+			});
 			return el('li', { class: `stats-live-race${auto ? ' is-auto' : ''}` },
 				el('span', { class: 'mono muted stats-live-num' }, `${t('statsLive.raceShort')}${i + 1}`),
-				el('a', { href: race.snapshotUrl, target: '_blank', rel: 'noreferrer', class: 'stats-live-thumb' }, thumb),
+				el('div', { class: 'stats-live-thumbnails' }, ...thumbnails),
 				el('label', { class: 'stats-live-start' }, el('small', { class: 'muted' }, t('statsLive.start')), startSelect(i + 1, me(), t('statsLive.startPositionAria', { race: i + 1 }))),
 				current,
 				el('span', { class: 'row stats-live-swaps' }, ...swaps, input),

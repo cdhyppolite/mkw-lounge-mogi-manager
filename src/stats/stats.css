@@ -143,6 +143,19 @@
 	background: #151515;
 }
 
+.stats-shot {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+	gap: 8px;
+	max-height: 62vh;
+	overflow: auto;
+}
+
+.stats-shot img {
+	min-width: 0;
+	max-height: 62vh;
+}
+
 .stats-track-input {
 	display: flex;
 	gap: 12px;
@@ -340,6 +353,17 @@ table.stats-races td {
 	aspect-ratio: 16 / 9;
 	object-fit: cover;
 	border-radius: 4px;
+}
+
+.stats-live-thumbnails {
+	display: flex;
+	gap: 4px;
+	overflow-x: auto;
+	max-width: min(200px, 30vw);
+}
+
+.stats-live-thumbnails .stats-live-thumb img {
+	width: 96px;
 }
 
 .stats-live-swaps {
