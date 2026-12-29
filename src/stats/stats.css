@@ -1,11 +1,5 @@
 /* Opt-in stats export (src/stats). Reuses the app's dialog/.modal/button styles. */
 
-.stats-settings-btn {
-	padding: 0;
-	font-size: 15px;
-	line-height: 1;
-}
-
 .stats-modal {
 	display: flex;
 	flex-direction: column;

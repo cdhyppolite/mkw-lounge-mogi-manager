@@ -26,10 +26,11 @@ function injectStyles() {
  */
 export function setupStatsSettings() {
 	injectStyles();
-	const locale = document.getElementById('locale');
-	const btn = el('button', { type: 'button', class: 'icon-btn stats-settings-btn', title: 'Stats server settings', 'aria-label': 'Stats server settings' }, '📊');
-	btn.addEventListener('click', () => openStatsSettings());
-	locale?.before(btn);
+	const btn = document.getElementById('statsSettingsButton');
+	btn?.addEventListener('click', () => {
+		btn.closest('details')?.removeAttribute('open');
+		openStatsSettings();
+	});
 
 	// Retry queued uploads quietly. No requests at all unless a server is configured.
 	if (statsSettings.serverConfigured) flushOutbox().catch(() => { });

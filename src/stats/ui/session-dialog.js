@@ -3,8 +3,8 @@
  * @typedef {import("../api.js").SendResult} SendResult
  */
 
-import { fmt } from '../../i18n/i18n.js';
-import { describeStatus, getSessionStatus, postSession } from '../api.js';
+import { fmt, t } from '../../i18n/i18n.js';
+import { getSessionStatus, postSession } from '../api.js';
 import { readMissingFrames } from '../auto-tracks.js';
 import { enqueue, flushOutbox, removeFromOutbox } from '../outbox.js';
 import { downloadJson } from '../session.js';
@@ -14,6 +14,25 @@ import { el } from './dom.js';
 import { pickSelf } from './self-picker.js';
 import { labelTracks } from './track-labeler.js';
 import { openStatsSettings } from './settings-dialog.js';
+
+/** @param {SendResult} result */
+function translateSendResult(result) {
+	if (result.kind === 'pending' || result.kind === 'linked') {
+		if (result.status === 'pending') return t('statsSession.waitingForTable');
+		if (result.status === 'matched_provisional') return t('statsSession.linkedProvisional', { table: result.tableId ?? '?' });
+		if (result.status === 'confirmed') return t('statsSession.linkedConfirmed', { table: result.tableId ?? '?' });
+		if (!result.status) return t('statsSession.waitingForTable');
+		return t('statsSession.serverStatus', { status: result.status });
+	}
+	if (result.kind === 'unauthorized') return t('statsSession.tokenRejected');
+	if (result.kind === 'retry') {
+		if (result.httpStatus === 429) return t('statsSession.rateLimited');
+		if (result.httpStatus && result.httpStatus >= 500) return t('statsSession.serverError', { status: result.httpStatus });
+		return t('statsSession.cannotReachServer');
+	}
+	if (result.kind === 'invalid' && result.httpStatus === 413) return t('statsSession.exportTooLarge');
+	return result.message;
+}
 
 /**
  * Send the session to the stats server. Failures that might succeed later go to the outbox.
@@ -72,34 +91,34 @@ export async function openSessionDialog(session, opts = {}) {
 	const table = el('table', { class: 'stats-races mono' });
 	const status = el('p', { class: 'stats-status', 'aria-live': 'polite' });
 	const statusActions = el('span', { class: 'row' });
-	const labelBtn = el('button', { type: 'button' }, '🏷️ Label tracks');
-	const downloadBtn = el('button', { type: 'button' }, '💾 Download session JSON');
-	const sendBtn = el('button', { type: 'button', class: 'btn--primary' }, session.sent ? '📤 Re-send' : '📤 Send to stats server');
-	const closeBtn = el('button', { type: 'button' }, 'Close');
-	const changeSelf = el('button', { type: 'button', class: 'stats-link' }, 'change');
+	const labelBtn = el('button', { type: 'button' }, t('statsSession.labelTracks'));
+	const downloadBtn = el('button', { type: 'button' }, t('statsSession.downloadJson'));
+	const sendBtn = el('button', { type: 'button', class: 'btn--primary' }, session.sent ? t('statsSession.resend') : t('statsSession.send'));
+	const closeBtn = el('button', { type: 'button' }, t('statsSession.close'));
+	const changeSelf = el('button', { type: 'button', class: 'stats-link' }, t('statsSession.change'));
 
 	const form = el('form', { method: 'dialog', class: 'modal stats-modal stats-session' },
-		el('h3', {}, '📊 Mogi stats export'),
+		el('h3', {}, t('statsSession.title')),
 		selfLine,
 		el('div', { class: 'stats-races-wrap' }, table),
 		el('div', { class: 'row' }, status, statusActions),
 		el('p', { class: 'muted' }, server
-			? `Session ${session.sessionId.slice(0, 8)} · re-sending updates the same mogi on the server. Screenshots are never uploaded.`
-			: 'No stats server configured — download the JSON and upload it on your stats site, or set up a server in 📊 settings.'),
+			? t('statsSession.serverDescription', { id: session.sessionId.slice(0, 8) })
+			: t('statsSession.noServerDescription')),
 		el('footer', {}, closeBtn, el('ins', { class: 'spacer' }), labelBtn, downloadBtn, server ? sendBtn : null),
 	);
 	const dialog = el('dialog', {}, form);
 	document.body.append(dialog);
 
 	const render = () => {
-		selfLine.replaceChildren('You: ', el('strong', {}, session.selfName ?? '(not chosen)'), ' ', changeSelf);
+		selfLine.replaceChildren(`${t('statsSession.you')}: `, el('strong', {}, session.selfName ?? t('statsSession.notChosen')), ' ', changeSelf);
 		const me = session.selfPlayer;
 		table.replaceChildren(
-			el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Track'), el('th', {}, 'You'), el('th', {}, 'Pts'), el('th', {}, ''))),
+			el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, t('statsSession.track')), el('th', {}, t('statsSession.you')), el('th', {}, t('statsSession.points')), el('th', {}, ''))),
 			el('tbody', {}, ...session.races.map((race, i) => {
 				const label = session.labelOf(race);
 				const r = me ? session.selfResult(race) : null;
-				const edit = el('button', { type: 'button', class: 'stats-link' }, 'edit');
+				const edit = el('button', { type: 'button', class: 'stats-link' }, t('statsSession.edit'));
 				edit.addEventListener('click', async () => {
 					dialog.close();
 					await labelTracks(session, tracks, i);
@@ -108,7 +127,7 @@ export async function openSessionDialog(session, opts = {}) {
 				return el('tr', {},
 					el('td', {}, String(i + 1)),
 					el('td', { class: label ? '' : 'muted' }, label ? `${label} · ${tracks.describeLabel(label)}` : '—',
-						session.isAutoLabel(race) ? el('span', { class: 'stats-tag', title: 'Recognised automatically' }, 'auto') : null),
+						session.isAutoLabel(race) ? el('span', { class: 'stats-tag', title: t('statsSession.recognisedAutomatically') }, t('statsSession.auto')) : null),
 					el('td', {}, r ? (r.dc ? 'DC' : fmt.place(r.placement).trim()) : '—'),
 					el('td', {}, r ? `+${r.points}` : '—'),
 					el('td', {}, edit),
@@ -122,20 +141,20 @@ export async function openSessionDialog(session, opts = {}) {
 		statusActions.replaceChildren();
 		status.className = 'stats-status';
 		if (!server) { status.textContent = ''; return; }
-		if (!res) { status.textContent = session.sent ? 'Sent earlier.' : 'Not sent yet.'; return; }
-		status.textContent = res.message;
+		if (!res) { status.textContent = session.sent ? t('statsSession.sentEarlier') : t('statsSession.notSentYet'); return; }
+		status.textContent = translateSendResult(res);
 		if (res.kind === 'pending' || res.kind === 'linked') status.classList.add('is-ok');
 		else status.classList.add('stats-error');
 		if (res.kind === 'unauthorized') {
-			const fix = el('button', { type: 'button', class: 'stats-link' }, 'Open settings');
+			const fix = el('button', { type: 'button', class: 'stats-link' }, t('statsSession.openSettings'));
 			fix.addEventListener('click', () => { dialog.close(); openStatsSettings(); });
 			statusActions.append(fix);
 		}
 		if (res.kind === 'retry') {
-			status.textContent = `${res.message} Saved to the outbox — it will be retried automatically. You can also download the file instead.`;
+			status.textContent = `${translateSendResult(res)} ${t('statsSession.retrySaved')}`;
 		}
 		if (res.kind === 'invalid') {
-			status.textContent = `Rejected by the server: ${res.message}. Fix it (e.g. relabel tracks) and re-send.`;
+			status.textContent = t('statsSession.rejected', { message: res.message });
 		}
 	};
 
@@ -148,11 +167,11 @@ export async function openSessionDialog(session, opts = {}) {
 		}
 		sendBtn.disabled = true;
 		status.className = 'stats-status';
-		status.textContent = 'Sending…';
+		status.textContent = t('statsSession.sending');
 		tracks = await loadTracks();
 		const res = await sendSession(session, tracks);
 		showResult(res);
-		sendBtn.textContent = session.sent ? '📤 Re-send' : '📤 Send to stats server';
+		sendBtn.textContent = session.sent ? t('statsSession.resend') : t('statsSession.send');
 		sendBtn.disabled = false;
 	};
 
@@ -183,9 +202,13 @@ export async function openSessionDialog(session, opts = {}) {
 		const st = await getSessionStatus(session.sessionId);
 		if (st.ok && dialog.open) {
 			const kind = st.status === 'matched_provisional' || st.status === 'confirmed' ? 'linked' : 'pending';
+			const statusMessage = st.status === 'pending' ? t('statsSession.waitingForTable')
+				: st.status === 'matched_provisional' ? t('statsSession.linkedProvisional', { table: st.tableId ?? '?' })
+					: st.status === 'confirmed' ? t('statsSession.linkedConfirmed', { table: st.tableId ?? '?' })
+						: t('statsSession.serverStatus', { status: st.status ?? 'unknown' });
 			session.lastResult = {
 				kind, status: st.status, tableId: st.tableId,
-				message: describeStatus(st.status, st.tableId) + (st.reason ? ` (${st.reason})` : ''),
+				message: statusMessage + (st.reason ? ` (${st.reason})` : ''),
 			};
 			showResult(session.lastResult);
 		}

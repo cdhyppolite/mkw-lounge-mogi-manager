@@ -4,13 +4,9 @@
  * @typedef {import("../tracks.js").Track} Track
  */
 
-import { fmt } from '../../i18n/i18n.js';
+import { fmt, t } from '../../i18n/i18n.js';
 import { CONNECTING_SEPARATOR, trackLabel, UNKNOWN_ABBR } from '../tracks.js';
 import { el } from './dom.js';
-
-const PLACEHOLDER_IMG = 'data:image/svg+xml,' + encodeURIComponent(
-	'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#151515"/>'
-	+ '<text x="50%" y="50%" fill="#666" font-family="sans-serif" font-size="40" text-anchor="middle">No screenshot for this race</text></svg>');
 
 /**
  * Show each counted race's results screenshot, one at a time, and ask "What track is this?".
@@ -25,36 +21,40 @@ export function labelTracks(session, tracks, startIndex) {
 	if (!races.length) return Promise.resolve(true);
 	let idx = startIndex ?? Math.max(0, races.findIndex(r => !session.labelOf(r)));
 	if (idx < 0 || idx >= races.length) idx = 0;
+	const placeholderText = t('statsLabeler.noScreenshot').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+	const placeholderImg = 'data:image/svg+xml,' + encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#151515"/>'
+		+ `<text x="50%" y="50%" fill="#666" font-family="sans-serif" font-size="40" text-anchor="middle">${placeholderText}</text></svg>`);
 
 	return new Promise(resolve => {
 		const title = el('h3', {});
 		const context = el('span', { class: 'muted' });
 		const progress = el('div', { class: 'stats-progress' });
 		const img = el('img', { alt: '' });
-		img.addEventListener('error', () => { if (img.src !== PLACEHOLDER_IMG) img.src = PLACEHOLDER_IMG; });
+		img.addEventListener('error', () => { if (img.src !== placeholderImg) img.src = placeholderImg; });
 		const input = el('input', {
 			type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters',
-			'aria-label': 'Track abbreviation', placeholder: 'e.g. BC — or ? if unsure',
+			'aria-label': t('statsLabeler.trackAbbreviation'), placeholder: t('statsLabeler.placeholder'),
 			role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'stats-track-suggestions',
 		});
 		const resolved = el('div', { class: 'stats-resolved', 'aria-live': 'polite' });
 		const guessRow = el('div', { class: 'row stats-guesses' });
 		const suggestions = el('ul', { class: 'stats-suggestions', id: 'stats-track-suggestions', role: 'listbox' });
-		const back = el('button', { type: 'button' }, '← Back');
-		const skip = el('button', { type: 'button' }, 'Unknown (?)');
-		const connecting = el('button', { type: 'button', title: 'Mark as a connecting track: FROM>TO, e.g. MBC>CC' }, '↪ Connecting');
-		const next = el('button', { type: 'button', class: 'btn--primary' }, 'Next →');
-		const close = el('button', { type: 'button' }, 'Close');
+		const back = el('button', { type: 'button' }, t('statsLabeler.back'));
+		const skip = el('button', { type: 'button' }, t('statsLabeler.unknown'));
+		const connecting = el('button', { type: 'button', title: t('statsLabeler.connectingTitle') }, t('statsLabeler.connecting'));
+		const next = el('button', { type: 'button', class: 'btn--primary' }, t('statsLabeler.next'));
+		const close = el('button', { type: 'button' }, t('statsLabeler.close'));
 
 		const form = el('form', { method: 'dialog', class: 'modal stats-modal stats-labeler' },
 			el('div', { class: 'row stats-labeler-head' }, title, context, el('ins', { class: 'spacer' }), progress),
 			el('div', { class: 'stats-shot' }, img),
-			el('label', { class: 'stats-track-input' }, el('span', {}, 'What track is this?'), input),
+			el('label', { class: 'stats-track-input' }, el('span', {}, t('statsLabeler.question')), input),
 			guessRow,
 			resolved,
 			suggestions,
 			el('p', { class: 'muted stats-hint' },
-				'Enter = accept & next · Alt+1/2/3 = recognised guess · Shift+Enter = back · ↑/↓ = pick a suggestion · Tab = complete · ? = unknown · FROM>TO = connecting track (e.g. MBC>CC) · Esc = close'),
+				t('statsLabeler.keyboardHint')),
 			el('footer', {}, close, el('ins', { class: 'spacer' }), back, connecting, skip, next),
 		);
 		const dialog = el('dialog', { class: 'stats-labeler-dialog' }, form);
@@ -76,7 +76,7 @@ export function labelTracks(session, tracks, startIndex) {
 				const abbr = session.labelOf(r);
 				const chip = el('button', {
 					type: 'button', class: `stats-chip${i === idx ? ' is-current' : ''}${abbr ? ' is-done' : ''}`,
-					title: `Race ${i + 1}${abbr ? `: ${abbr}` : ''}`, tabindex: '-1',
+					title: t('statsLabeler.progressTitle', { race: i + 1, track: abbr ? `: ${abbr}` : '' }), tabindex: '-1',
 				}, abbr ?? String(i + 1));
 				chip.addEventListener('click', () => go(i));
 				return chip;
@@ -101,7 +101,7 @@ export function labelTracks(session, tracks, startIndex) {
 				resolved.textContent = '';
 				currentSuggestions = [];
 			} else if (value === UNKNOWN_ABBR) {
-				resolved.textContent = 'Unknown — this race is left out of track stats.';
+				resolved.textContent = t('statsLabeler.unknownRace');
 				currentSuggestions = [];
 			} else {
 				const { segment } = segments();
@@ -114,13 +114,14 @@ export function labelTracks(session, tracks, startIndex) {
 				} else if (showError) {
 					resolved.classList.add('stats-error');
 					const bad = value.split(CONNECTING_SEPARATOR).map(x => x.trim()).filter(x => x !== UNKNOWN_ABBR && !tracks.resolve(x));
-					resolved.textContent = `“${(bad.join(', ') || value).toUpperCase()}” isn't a known track abbreviation. `
-						+ (currentSuggestions.length ? 'Did you mean one of these? ' : '')
-						+ 'Or type ? to mark it unknown.';
+					resolved.textContent = t('statsLabeler.invalidTrack', {
+						abbr: (bad.join(', ') || value).toUpperCase(),
+						suggestion: currentSuggestions.length ? ` ${t('statsLabeler.didYouMean')}` : '',
+					});
 				} else if (value.includes(CONNECTING_SEPARATOR) && !segment.trim()) {
-					resolved.textContent = 'Connecting track — now type where it goes to.';
+					resolved.textContent = t('statsLabeler.connectingPrompt');
 				} else {
-					resolved.textContent = currentSuggestions.length ? '' : 'No matching track.';
+					resolved.textContent = currentSuggestions.length ? '' : t('statsLabeler.noMatch');
 				}
 			}
 			if (highlighted >= currentSuggestions.length) highlighted = -1;
@@ -131,16 +132,16 @@ export function labelTracks(session, tracks, startIndex) {
 		const go = i => {
 			idx = i;
 			const race = races[idx];
-			title.textContent = `Race ${idx + 1} of ${races.length}`;
+			title.textContent = t('statsLabeler.raceProgress', { current: idx + 1, total: races.length });
 			const me = session.selfResult(race);
 			context.textContent = me
-				? `You: ${me.dc ? 'DC' : fmt.place(me.placement).trim()} · +${me.points} pts`
+				? t('statsLabeler.playerRaceResult', { result: me.dc ? 'DC' : fmt.place(me.placement).trim(), points: me.points })
 				: '';
-			img.src = race.snapshotUrl || PLACEHOLDER_IMG;
-			img.alt = `Race ${idx + 1} results screen`;
+			img.src = race.snapshotUrl || placeholderImg;
+			img.alt = t('statsLabeler.resultsAlt', { race: idx + 1 });
 			input.value = session.labelOf(race) ?? '';
 			const guesses = session.guessesOf(race);
-			guessRow.replaceChildren(...(guesses.length ? [el('span', { class: 'muted' }, session.isAutoLabel(race) ? 'Recognised:' : 'Guesses:')] : []),
+			guessRow.replaceChildren(...(guesses.length ? [el('span', { class: 'muted' }, session.isAutoLabel(race) ? t('statsLabeler.recognised') : t('statsLabeler.guesses'))] : []),
 				...guesses.map((g, gi) => {
 					const t = tracks.byAbbr(g);
 					const b = el('button', { type: 'button', class: `stats-guess${g === input.value ? ' is-on' : ''}`, tabindex: '-1', title: `Alt+${gi + 1}` },
@@ -149,7 +150,7 @@ export function labelTracks(session, tracks, startIndex) {
 					return b;
 				}));
 			highlighted = -1;
-			next.textContent = idx === races.length - 1 ? 'Finish ✓' : 'Next →';
+			next.textContent = idx === races.length - 1 ? t('statsLabeler.finish') : t('statsLabeler.next');
 			back.disabled = idx === 0;
 			renderProgress();
 			update();
@@ -181,7 +182,7 @@ export function labelTracks(session, tracks, startIndex) {
 			if (label) return accept(label);
 			if (!value) {
 				resolved.classList.add('stats-error');
-				resolved.textContent = 'Type the track abbreviation, or ? if you don\'t know it.';
+				resolved.textContent = t('statsLabeler.typeTrackOrUnknown');
 				return;
 			}
 			update(true);

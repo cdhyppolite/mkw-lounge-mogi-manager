@@ -14,7 +14,7 @@
  * @typedef {import("../../race.js").Race} Race
  */
 
-import { fmt } from '../../i18n/i18n.js';
+import { fmt, onLocaleChange, t } from '../../i18n/i18n.js';
 import { fetchStartPicks } from '../api.js';
 import { RECOGNIZER_STATUS_EVENT } from '../auto-tracks.js';
 import { LABELS_CHANGED_EVENT } from '../session.js';
@@ -43,17 +43,19 @@ export function createLivePanel(session, recognizer) {
 	const mogi = session.mogi;
 	/** @type {TrackList|null} */ let tracks = null;
 	/** @type {any} */ let startPicks = null;
-	let startPicksError = '';
+	let startPicksError = false;
 	let startPicksLoading = false;
 
 	const nextBody = el('div', { class: 'stats-next' });
 	const status = el('span', { class: 'muted stats-live-status', 'aria-live': 'polite' });
 	const list = el('ol', { class: 'stats-live-races' });
 	const datalist = el('datalist', { id: 'stats-live-tracklist' });
+	const nextHeading = el('h2', {}, t('statsLive.nextTrack'));
+	const tracksHeading = el('h2', {}, t('statsLive.tracks'));
 	const section = el('section', { class: 'panel stats-live' },
-		el('h2', {}, 'Next track'),
+		nextHeading,
 		nextBody,
-		el('div', { class: 'row stats-live-head' }, el('h2', {}, 'Tracks'), status),
+		el('div', { class: 'row stats-live-head' }, tracksHeading, status),
 		list,
 		datalist,
 	);
@@ -75,9 +77,9 @@ export function createLivePanel(session, recognizer) {
 		const count = Math.max(12, mogi.roster.size);
 		const sel = /** @type {HTMLSelectElement} */(el('select', {
 			class: `stats-start${entered ? ' is-entered' : ''}${start == null ? ' is-missing' : ''}`, 'aria-label': label,
-			title: n === 1 ? 'Where you start race 1' : 'Where you start: your finish in the race before, unless the room reopened',
+			title: t(n === 1 ? 'statsLive.startRaceOneTitle' : 'statsLive.startRaceTitle'),
 		},
-			el('option', { value: '' }, finish != null ? `${place(finish)} (auto)` : '—'),
+			el('option', { value: '' }, finish != null ? `${place(finish)} (${t('statsLive.auto')})` : '—'),
 			...Array.from({ length: count }, (_, i) => el('option', { value: String(i + 1) }, place(i + 1))),
 		));
 		sel.value = entered ? String(start) : '';
@@ -90,10 +92,10 @@ export function createLivePanel(session, recognizer) {
 		startPicksLoading = true;
 		try {
 			startPicks = await fetchStartPicks(statsSettings.selfPlayerId);
-			startPicksError = '';
+			startPicksError = false;
 		} catch (e) {
 			console.warn('Could not load start-position picks', e);
-			startPicksError = 'Could not load start-position picks from the stats server.';
+			startPicksError = true;
 		} finally {
 			startPicksLoading = false;
 			renderNext();
@@ -104,30 +106,30 @@ export function createLivePanel(session, recognizer) {
 		const races = session.races;
 		const p = me();
 		const who = p
-			? el('span', { class: 'muted' }, ` as ${p.name} `)
+			? el('span', { class: 'muted' }, ` ${t('statsLive.asPlayer', { name: p.name })} `)
 			: null;
-		const change = el('button', { type: 'button', class: 'stats-link' }, p ? 'change' : 'Which player are you?');
+		const change = el('button', { type: 'button', class: 'stats-link' }, p ? t('statsLive.changePlayer') : t('statsLive.whichPlayer'));
 		change.addEventListener('click', async () => {
 			const name = await pickSelf(mogi, session.selfName);
 			if (name) { session.selfName = name; renderNext(); room.refresh(); }
 		});
 
-		if (!p) return nextBody.replaceChildren(el('p', {}, 'To suggest a track for your start position, ', change));
-		if (mogi.ended) return nextBody.replaceChildren(el('p', { class: 'muted' }, 'Mogi finished.'));
+		if (!p) return nextBody.replaceChildren(el('p', {}, t('statsLive.choosePlayerForPicks'), change));
+		if (mogi.ended) return nextBody.replaceChildren(el('p', { class: 'muted' }, t('statsLive.mogiFinished')));
 		const n = races.length + 1;
 		const { start, entered, finish } = session.startOf(n, p.id);
-		const note = entered ? (finish != null && finish !== start ? ` · you finished ${place(finish)} in race ${n - 1}` : '')
-			: finish != null ? ` · where you finished race ${n - 1}` : '';
+		const note = entered ? (finish != null && finish !== start ? ` · ${t('statsLive.finishedPlaceRace', { place: place(finish), race: n - 1 })}` : '')
+			: finish != null ? ` · ${t('statsLive.whereFinishedRace', { race: n - 1 })}` : '';
 		const intro = el('p', { class: 'stats-next-start' },
-			`Race ${n}: you start `, startSelect(n, p, `Your start position in race ${n}`), el('span', { class: 'muted' }, note), who, change);
+			`${t('statsLive.raceStart', { race: n })} `, startSelect(n, p, t('statsLive.startPositionAria', { race: n })), el('span', { class: 'muted' }, note), who, change);
 		if (start == null) {
 			return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, n === 1
-				? 'Choose where you start race 1 to see which tracks to pick.'
-				: `Couldn't find your placement in race ${n - 1}. Choose where you start to see which tracks to pick.`));
+				? t('statsLive.chooseStartRaceOne')
+				: t('statsLive.placementMissing', { race: n - 1 })));
 		}
-		if (startPicksError) return nextBody.replaceChildren(intro, el('p', { class: 'stats-error' }, startPicksError));
-		if (!startPicks) return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, 'Loading picks…'));
-		if (!startPicks.races) return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, 'No matched races with track labels on the server yet.'));
+		if (startPicksError) return nextBody.replaceChildren(intro, el('p', { class: 'stats-error' }, t('statsLive.startPicksError')));
+		if (!startPicks) return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, t('statsLive.loadingPicks')));
+		if (!startPicks.races) return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, t('statsLive.noMatchedRaces')));
 
 		const st = startPicks.byStart?.[start - 1];
 		const listForStart = /** @type {any[]} */(startPicks.picks?.[start] ?? []);
@@ -138,21 +140,21 @@ export function createLivePanel(session, recognizer) {
 		const worst = open.filter(t => t.edge < 0).slice(-AVOID_SHOWN).reverse();
 
 		/** @param {any} t @param {'good'|'bad'} kind */
-		const card = (t, kind) => el('div', {
-			class: `stats-pick is-${kind}${t.n < 3 ? ' is-thin' : ''}`,
-			title: `${t.name}: ${signed(t.edge)} pts vs your usual from here · ${dec(t.avgPoints)} pts · finish ${dec(t.avgFinish)} · ${t.n} races${t.n < 3 ? ' (few races)' : ''}`,
+		const card = (track, kind) => el('div', {
+			class: `stats-pick is-${kind}${track.n < 3 ? ' is-thin' : ''}`,
+			title: t('statsLive.trackPickTitle', { name: track.name, edge: signed(track.edge), average: dec(track.avgPoints), finish: dec(track.avgFinish), count: track.n, fewRaces: track.n < 3 ? ` (${t('statsLive.fewRaces')})` : '' }),
 		},
-			el('strong', { class: 'mono' }, t.abbr), ' ',
-			el('span', { class: 'stats-pick-name' }, t.name),
-			el('span', { class: 'stats-pick-edge' }, signed(t.edge)),
-			el('small', { class: 'muted' }, `n ${t.n}`),
+			el('strong', { class: 'mono' }, track.abbr), ' ',
+			el('span', { class: 'stats-pick-name' }, track.name),
+			el('span', { class: 'stats-pick-edge' }, signed(track.edge)),
+			el('small', { class: 'muted' }, `n ${track.n}`),
 		);
 		nextBody.replaceChildren(
 			intro,
-			el('p', { class: 'muted small' }, st ? `From ${place(start)} you usually score ${dec(st.baseline)} pts. Points above that, on races that started within one place:` : ''),
-			el('div', { class: 'stats-picks' }, el('span', { class: 'stats-picks-label' }, 'Pick'),
-				...(best.length ? best.map(t => card(t, 'good')) : [el('span', { class: 'muted' }, played.size && listForStart.some(t => t.edge > 0) ? 'Every track that beats your usual from here has been played this mogi.' : 'No track beats your usual from here yet.')])),
-			...(worst.length ? [el('div', { class: 'stats-picks' }, el('span', { class: 'stats-picks-label' }, 'Avoid'), ...worst.map(t => card(t, 'bad')))] : []),
+			el('p', { class: 'muted small' }, st ? t('statsLive.baselineDescription', { place: place(start), points: dec(st.baseline) }) : ''),
+			el('div', { class: 'stats-picks' }, el('span', { class: 'stats-picks-label' }, t('statsLive.pick')),
+				...(best.length ? best.map(t => card(t, 'good')) : [el('span', { class: 'muted' }, played.size && listForStart.some(t => t.edge > 0) ? t('statsLive.allBetterPlayed') : t('statsLive.noBetterTrack'))])),
+			...(worst.length ? [el('div', { class: 'stats-picks' }, el('span', { class: 'stats-picks-label' }, t('statsLive.avoid')), ...worst.map(t => card(t, 'bad')))] : []),
 		);
 	};
 
@@ -164,10 +166,15 @@ export function createLivePanel(session, recognizer) {
 
 	const renderRaces = () => {
 		const races = session.races;
-		status.textContent = recognizer.message;
+		status.textContent = recognizer.status === 'loading' ? t('statsLive.recognitionLoading')
+			: recognizer.status === 'ready' ? recognizer.message.startsWith('Image model unavailable')
+				? t('statsLive.recognitionColorOnly')
+				: t('statsLive.recognitionReady', { count: recognizer.exampleCount })
+			: recognizer.status === 'error' ? t('statsLive.recognitionOff', { error: recognizer.message.replace(/^Track recognition off:\s*/, '') })
+			: '';
 		status.classList.toggle('stats-error', recognizer.status === 'error');
 		if (!races.length) {
-			list.replaceChildren(el('li', { class: 'muted stats-live-empty' }, 'Each race\'s track is recognised from its results screen as you capture it.'));
+			list.replaceChildren(el('li', { class: 'muted stats-live-empty' }, t('statsLive.emptyTracks')));
 			return;
 		}
 		// Re-rendering mid-typing (a race finished recognising) keeps what you were typing.
@@ -185,22 +192,22 @@ export function createLivePanel(session, recognizer) {
 			const current = label
 				? el('span', { class: 'stats-live-track', title: describe(label) },
 					el('strong', { class: 'mono' }, label), ' ', el('span', {}, describe(label)),
-					el('span', { class: `stats-tag${auto ? '' : ' is-manual'}` }, auto ? 'auto' : 'set'))
-				: el('span', { class: 'muted stats-live-track' }, working ? 'Recognising…' : recognizer.status === 'ready' ? 'Not recognised' : '—');
+					el('span', { class: `stats-tag${auto ? '' : ' is-manual'}` }, auto ? t('statsLive.auto') : t('statsLive.manual')))
+				: el('span', { class: 'muted stats-live-track' }, working ? t('statsLive.recognising') : recognizer.status === 'ready' ? t('statsLive.notRecognised') : '—');
 
 			const swaps = guesses.map((g, gi) => {
 				const t = tracks?.byAbbr(g);
 				const b = el('button', {
 					type: 'button', class: `stats-guess${g === label ? ' is-on' : ''}`,
-					title: `Guess ${gi + 1}: ${t ? trackLabel(t) : g}`, 'aria-pressed': String(g === label),
+					title: t('statsLive.guessTitle', { number: gi + 1, track: t ? trackLabel(t) : g }), 'aria-pressed': String(g === label),
 				}, el('small', { class: 'muted' }, `${gi + 1}`), ' ', g);
 				b.addEventListener('click', () => choose(race, g));
 				return b;
 			});
 
 			const input = el('input', {
-				type: 'text', list: 'stats-live-tracklist', placeholder: 'Other…', size: '7', autocomplete: 'off',
-				spellcheck: 'false', autocapitalize: 'characters', 'aria-label': `Race ${i + 1} track`, 'data-stats-race': String(i),
+				type: 'text', list: 'stats-live-tracklist', placeholder: t('statsLive.otherTrack'), size: '7', autocomplete: 'off',
+				spellcheck: 'false', autocapitalize: 'characters', 'aria-label': t('statsLive.raceTrackAria', { race: i + 1 }), 'data-stats-race': String(i),
 			});
 			const apply = () => {
 				const v = input.value.trim();
@@ -208,7 +215,7 @@ export function createLivePanel(session, recognizer) {
 				const resolved = tracks?.resolveLabel(v) ?? null;
 				if (!resolved) {
 					input.classList.add('stats-error');
-					input.title = `“${v.toUpperCase()}” isn't a known track abbreviation (? = unknown, FROM>TO = connecting).`;
+					input.title = t('statsLive.invalidTrackAbbr', { abbr: v.toUpperCase() });
 					return;
 				}
 				input.value = '';
@@ -218,11 +225,11 @@ export function createLivePanel(session, recognizer) {
 			input.addEventListener('change', apply);
 			input.addEventListener('input', () => { input.classList.remove('stats-error'); input.title = ''; });
 
-			const thumb = el('img', { src: race.snapshotUrl, alt: `Race ${i + 1} results`, loading: 'lazy' });
+			const thumb = el('img', { src: race.snapshotUrl, alt: t('statsLive.raceResultsAlt', { race: i + 1 }), loading: 'lazy' });
 			return el('li', { class: `stats-live-race${auto ? ' is-auto' : ''}` },
-				el('span', { class: 'mono muted stats-live-num' }, `R${i + 1}`),
+				el('span', { class: 'mono muted stats-live-num' }, `${t('statsLive.raceShort')}${i + 1}`),
 				el('a', { href: race.snapshotUrl, target: '_blank', rel: 'noreferrer', class: 'stats-live-thumb' }, thumb),
-				el('label', { class: 'stats-live-start' }, el('small', { class: 'muted' }, 'start'), startSelect(i + 1, me(), `Race ${i + 1} start position`)),
+				el('label', { class: 'stats-live-start' }, el('small', { class: 'muted' }, t('statsLive.start')), startSelect(i + 1, me(), t('statsLive.startPositionAria', { race: i + 1 }))),
 				current,
 				el('span', { class: 'row stats-live-swaps' }, ...swaps, input),
 			);
@@ -242,6 +249,14 @@ export function createLivePanel(session, recognizer) {
 		renderRaces();
 	};
 
+	onLocaleChange(() => {
+		nextHeading.textContent = t('statsLive.nextTrack');
+		tracksHeading.textContent = t('statsLive.tracks');
+		room.refresh();
+		renderNext();
+		renderRaces();
+	});
+
 	loadTracks().then(t => {
 		tracks = t;
 		datalist.replaceChildren(...t.tracks.map(x => el('option', { value: x.abbr }, trackLabel(x))));
@@ -255,6 +270,6 @@ export function createLivePanel(session, recognizer) {
 		element: section,
 		refresh,
 		/** Reload the picks (e.g. after the server settings changed). */
-		reloadPicks: () => { startPicks = null; startPicksError = ''; refresh(); },
+		reloadPicks: () => { startPicks = null; startPicksError = false; refresh(); },
 	};
 }

@@ -10,7 +10,7 @@
  * @typedef {import("../../player.js").Player} Player
  */
 
-import { fmt } from '../../i18n/i18n.js';
+import { fmt, onLocaleChange, t } from '../../i18n/i18n.js';
 import { fetchRoom } from '../api.js';
 import { statsSettings } from '../settings.js';
 import { el } from './dom.js';
@@ -31,7 +31,7 @@ const place = n => fmt.place(n).trim();
 export function createRoomPanel(session, me) {
 	const mogi = session.mogi;
 	/** @type {any} */ let room = null;
-	let error = '';
+	let error = false;
 	let loadedKey = '';
 	let loadingKey = '';
 	let userToggled = false;
@@ -39,8 +39,9 @@ export function createRoomPanel(session, me) {
 
 	const summaryNote = el('span', { class: 'muted stats-room-sum' });
 	const body = el('div', { class: 'stats-room-body' });
+	const heading = el('h2', {}, t('statsRoom.title'));
 	const details = /** @type {HTMLDetailsElement} */(el('details', { class: 'stats-room', open: '' },
-		el('summary', {}, el('h2', {}, 'This room'), summaryNote),
+		el('summary', {}, heading, summaryNote),
 		body,
 	));
 	// Open/closed as last set here; a toggle that doesn't match it was the user's click.
@@ -65,11 +66,11 @@ export function createRoomPanel(session, me) {
 		try {
 			const res = await fetchRoom(t, self, statsSettings.selfPlayerId);
 			if (loadingKey !== key) return;
-			room = res; error = ''; loadedKey = key;
+			room = res; error = false; loadedKey = key;
 		} catch (e) {
 			if (loadingKey !== key) return;
 			console.warn('Could not load the room preview', e);
-			room = null; error = 'Could not load the room preview from the stats server.'; loadedKey = key;
+			room = null; error = true; loadedKey = key;
 		} finally {
 			if (loadingKey === key) loadingKey = '';
 			render();
@@ -96,40 +97,41 @@ export function createRoomPanel(session, me) {
 		el('strong', {}, x.name), ' ', el('span', { class: 'stats-person-detail' }, detail));
 
 	const render = () => {
+		heading.textContent = t('statsRoom.title');
 		const t = teams();
 		if (!t) {
 			summaryNote.textContent = '';
-			body.replaceChildren(el('p', { class: 'muted' }, 'The room list has no MMRs, so there is nothing to work out.'));
+			body.replaceChildren(el('p', { class: 'muted' }, t('statsRoom.noMmr')));
 			return;
 		}
-		if (error) { body.replaceChildren(el('p', { class: 'stats-error' }, error)); return; }
-		if (!room) { body.replaceChildren(el('p', { class: 'muted' }, 'Loading…')); return; }
+		if (error) { body.replaceChildren(el('p', { class: 'stats-error' }, t('statsRoom.loadError'))); return; }
+		if (!room) { body.replaceChildren(el('p', { class: 'muted' }, t('statsRoom.loading'))); return; }
 
 		const s = room.self;
-		summaryNote.textContent = s ? ` · ${nf.format(Math.round(s.mmr))} MMR${room.format === 'FFA' ? '' : ' (team)'} vs room average ${nf.format(room.roomAvg)} (${signed(s.vsRoom)})` : '';
+		summaryNote.textContent = s ? ` · ${t('statsRoom.summary', { mmr: nf.format(Math.round(s.mmr)), team: room.format === 'FFA' ? '' : ` ${t('statsRoom.team')}`, average: nf.format(room.roomAvg), difference: signed(s.vsRoom) })}` : '';
 		const parts = [];
 
 		if (!s) {
-			parts.push(el('p', { class: 'muted' }, 'Choose which player you are (under Next track) to see what each place is worth.'));
+			parts.push(el('p', { class: 'muted' }, t('statsRoom.choosePlayer')));
 		} else {
 			const now = mogi.ended ? null : placeNow();
 			const final = mogi.ended ? placeNow() : null;
-			parts.push(el('div', { class: 'stats-places', role: 'list', 'aria-label': 'MMR change for each finishing place' },
+			parts.push(el('div', { class: 'stats-places', role: 'list', 'aria-label': t('statsRoom.placeListAria') },
 				...s.places.map((/** @type {number} */ d, /** @type {number} */ i) => {
 					const n = i + 1;
-					const marks = [n === s.seedPlace ? 'by MMR' : '', n === now ? 'now' : '', n === final ? 'final' : ''].filter(Boolean);
+					const marks = [n === s.seedPlace ? t('statsRoom.byMmr') : '', n === now ? t('statsRoom.now') : '', n === final ? t('statsRoom.final') : ''].filter(Boolean);
 					return el('div', {
 						role: 'listitem',
 						class: `stats-place ${d > 0 ? 'is-gain' : d < 0 ? 'is-loss' : ''}${n === s.seedPlace ? ' is-seed' : ''}${n === now || n === final ? ' is-now' : ''}`,
-						title: `Finish ${place(n)}: ${signed(d)} MMR${marks.length ? ` (${marks.join(', ')})` : ''}`,
+						title: t('statsRoom.placeTitle', { place: place(n), difference: signed(d), marks: marks.length ? ` (${marks.join(', ')})` : '' }),
 					}, el('small', {}, place(n)), el('strong', {}, signed(d)), marks.length ? el('small', { class: 'stats-place-mark' }, marks.join(' · ')) : '');
 				})));
 			const line = [
-				s.breakEven ? `You gain MMR down to ${place(s.breakEven)}.` : 'Every place loses MMR.',
-				`If the room finished in MMR order you'd be ${place(s.seedPlace)} (${signed(s.places[s.seedPlace - 1])}).`,
+				s.breakEven ? t('statsRoom.gainUntil', { place: place(s.breakEven) }) : t('statsRoom.everyPlaceLoses'),
+				t('statsRoom.seedPosition', { place: place(s.seedPlace), difference: signed(s.places[s.seedPlace - 1]) }),
 			];
-			if (now) line.push(`Right now you're ${place(now)}: ${signed(s.places[now - 1])} if it ended here.`);
-			if (final) line.push(`You finished ${place(final)}: about ${signed(s.places[final - 1])}.`);
+			if (now) line.push(t('statsRoom.currentPosition', { place: place(now), difference: signed(s.places[now - 1]) }));
+			if (final) line.push(t('statsRoom.finalPosition', { place: place(final), difference: signed(s.places[final - 1]) }));
 			parts.push(el('p', { class: 'muted small' }, line.join(' ')));
 		}
 
@@ -141,27 +143,27 @@ export function createRoomPanel(session, me) {
 
 		const groups = [];
 		if (mates.length) {
-			groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, mates.length > 1 ? 'Teammates' : 'Teammate'),
+			groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, mates.length > 1 ? t('statsRoom.teammates') : t('statsRoom.teammate')),
 				...mates.map(x => {
 					const tg = x.together;
 					const kind = x.tag === 'good-teammate' ? 'good' : x.tag === 'bad-teammate' ? 'bad' : 'plain';
 					const detail = tg
-						? `${tg.mogis} mogi${tg.mogis === 1 ? '' : 's'} together: ${signed(tg.net)} MMR (${signed(tg.vsUsual)} a mogi vs your usual)`
-						: 'first time on a team together';
-					const vsNote = x.vs ? ` · as opponents ${h2h(x)}` : '';
+						? t('statsRoom.teamHistory', { count: tg.mogis, net: signed(tg.net), vsUsual: signed(tg.vsUsual) })
+						: t('statsRoom.firstTimeTeammates');
+					const vsNote = x.vs ? ` · ${t('statsRoom.asOpponents', { record: h2h(x) })}` : '';
 					return person(x, /** @type {any} */(kind), detail + vsNote);
 				})));
 		}
 		/** @param {any} x */
-		const vsDetail = x => `${h2h(x)} in ${x.vs.met} mogi${x.vs.met === 1 ? '' : 's'} · ${signed(x.vs.roomNet)} MMR in those rooms`;
-		if (beatsYou.length) groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, 'Usually above you'), ...beatsYou.map(x => person(x, 'bad', vsDetail(x)))));
-		if (youBeat.length) groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, 'Usually below you'), ...youBeat.map(x => person(x, 'good', vsDetail(x)))));
+		const vsDetail = x => t('statsRoom.opponentHistory', { record: h2h(x), count: x.vs.met, mmr: signed(x.vs.roomNet) });
+		if (beatsYou.length) groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, t('statsRoom.usuallyAbove')), ...beatsYou.map(x => person(x, 'bad', vsDetail(x)))));
+		if (youBeat.length) groups.push(el('div', { class: 'stats-people' }, el('span', { class: 'stats-people-label' }, t('statsRoom.usuallyBelow')), ...youBeat.map(x => person(x, 'good', vsDetail(x)))));
 		if (others.length) {
 			const shown = others.slice(0, OTHERS_SHOWN).map(x => `${x.name} (${h2h(x)})`).join(', ');
-			groups.push(el('p', { class: 'muted small' }, `Also met before: ${shown}${others.length > OTHERS_SHOWN ? ` and ${others.length - OTHERS_SHOWN} more` : ''}.`));
+			groups.push(el('p', { class: 'muted small' }, t('statsRoom.alsoMet', { players: shown, more: others.length > OTHERS_SHOWN ? t('statsRoom.andMore', { count: others.length - OTHERS_SHOWN }) : '' })));
 		}
-		if (!groups.length) groups.push(el('p', { class: 'muted small' }, 'You haven\'t met anyone in this room before.'));
-		else groups.unshift(el('p', { class: 'muted small' }, 'Head-to-head is who scored more when you were in the same room (you–them).'));
+		if (!groups.length) groups.push(el('p', { class: 'muted small' }, t('statsRoom.noHistory')));
+		else groups.unshift(el('p', { class: 'muted small' }, t('statsRoom.headToHeadExplanation')));
 		body.replaceChildren(...parts, ...groups);
 	};
 
@@ -175,6 +177,8 @@ export function createRoomPanel(session, me) {
 		if (t && key !== loadedKey && key !== loadingKey) load(key, t, self);
 		render();
 	};
+
+	onLocaleChange(render);
 
 	return { element: details, refresh };
 }
