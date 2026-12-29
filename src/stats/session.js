@@ -7,7 +7,7 @@
  * @typedef {import("./api.js").SendResult} SendResult
  */
 
-import { toLetter } from '../util.js';
+import { getGameMode, toLetter } from '../util.js';
 import { splitLabel, UNKNOWN_ABBR } from './tracks.js';
 
 export const SCHEMA_VERSION = 1;
@@ -171,6 +171,12 @@ export class StatsSession extends EventTarget {
 		const nameById = new Map(roster.map(p => [p.id, p.name]));
 		const races = this.races;
 		const scores = mogi.calculatePlayerScores();
+		const gameMode = getGameMode();
+		const game = gameMode === 'ko'
+			? 'mkworldKotour'
+			: gameMode === '8dx'
+				? 'mk8dx'
+				: roster.length === 24 ? 'mkworld24p' : 'mkworld12p';
 		const teamOf = (/** @type {import("../player.js").Player} */ p) => {
 			if (mogi.playersPerTeam <= 1) return null;
 			return mogi.teamBySeed(p.seed)?.tag || toLetter(p.seed);
@@ -182,7 +188,7 @@ export class StatsSession extends EventTarget {
 			client: { name: CLIENT_NAME, version: CLIENT_VERSION },
 			startedAt: mogi.startDate.toISOString(),
 			finishedAt: races.length ? new Date(/** @type {Race} */(races.at(-1)).timestamp).toISOString() : null,
-			game: 'mkworld12p',
+			game,
 			playerCount: roster.length,
 			format: this.format,
 			self: { loungeName: this.selfName, loungePlayerId },
