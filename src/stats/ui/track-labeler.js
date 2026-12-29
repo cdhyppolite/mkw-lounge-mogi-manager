@@ -5,7 +5,7 @@
  */
 
 import { fmt, t } from '../../i18n/i18n.js';
-import { CONNECTING_SEPARATOR, trackLabel, UNKNOWN_ABBR } from '../tracks.js';
+import { CONNECTING_SEPARATOR, splitLabel, trackLabel, UNKNOWN_ABBR } from '../tracks.js';
 import { el } from './dom.js';
 
 /**
@@ -25,6 +25,19 @@ export function labelTracks(session, tracks, startIndex) {
 	const placeholderImg = 'data:image/svg+xml,' + encodeURIComponent(
 		'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#151515"/>'
 		+ `<text x="50%" y="50%" fill="#666" font-family="sans-serif" font-size="40" text-anchor="middle">${placeholderText}</text></svg>`);
+	/** @param {string} label */
+	const describeLabel = label => {
+		const { abbr, from, connecting } = splitLabel(label);
+		/** @param {string|null} part */
+		const nameOf = part => {
+			if (part === UNKNOWN_ABBR) return t('statsLabeler.unknownTrack');
+			const track = part ? tracks.byAbbr(part) : null;
+			return track ? trackLabel(track) : part ?? '';
+		};
+		return connecting
+			? t('statsLabeler.connectingDescription', { from: nameOf(from), to: nameOf(abbr) })
+			: nameOf(abbr);
+	};
 
 	return new Promise(resolve => {
 		const title = el('h3', {});
@@ -109,7 +122,7 @@ export function labelTracks(session, tracks, startIndex) {
 				currentSuggestions = tracks.suggest(segment).filter(t => t !== segMatch);
 				if (label) {
 					const t = tracks.byAbbr(label);
-					resolved.textContent = `✓ ${t ? `${t.abbr} — ${trackLabel(t)}` : `${label} — ${tracks.describeLabel(label)}`}`;
+					resolved.textContent = `✓ ${t ? `${t.abbr} — ${trackLabel(t)}` : `${label} — ${describeLabel(label)}`}`;
 				} else if (showError) {
 					resolved.classList.add('stats-error');
 					const bad = value.split(CONNECTING_SEPARATOR).map(x => x.trim()).filter(x => x !== UNKNOWN_ABBR && !tracks.resolve(x));

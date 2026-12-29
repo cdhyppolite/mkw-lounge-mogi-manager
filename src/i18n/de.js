@@ -163,6 +163,8 @@ export default {
 			invalidTrack: "„{abbr}“ ist keine bekannte Streckenabkürzung. {suggestion}Gib ? ein, um die Strecke als unbekannt zu markieren.",
 			didYouMean: "Meintest du eine dieser Strecken?",
 			connectingPrompt: "Verbindungsstrecke — gib jetzt das Ziel ein.",
+			connectingDescription: "Verbindungsstrecke: {from} → {to}",
+			unknownTrack: "unbekannte Strecke",
 			noMatch: "Keine passende Strecke gefunden.",
 			raceProgress: "Rennen {current} von {total}",
 			playerRaceResult: "Du: {result} · +{points} Punkte",

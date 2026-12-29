@@ -163,6 +163,8 @@ export default {
 			invalidTrack: "« {abbr} » n'est pas une abréviation de circuit connue. {suggestion}Saisissez ? pour le marquer comme inconnu.",
 			didYouMean: "Vouliez-vous dire l'un de ceux-ci ?",
 			connectingPrompt: "Circuit de liaison — saisissez maintenant sa destination.",
+			connectingDescription: "Circuit de liaison : {from} → {to}",
+			unknownTrack: "circuit inconnu",
 			noMatch: "Aucun circuit correspondant.",
 			raceProgress: "Course {current} sur {total}",
 			playerRaceResult: "Vous : {result} · +{points} pts",

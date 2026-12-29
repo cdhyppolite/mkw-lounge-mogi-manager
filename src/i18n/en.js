@@ -163,6 +163,8 @@ export default {
 			invalidTrack: "“{abbr}” isn't a known track abbreviation. {suggestion}Or type ? to mark it unknown.",
 			didYouMean: "Did you mean one of these?",
 			connectingPrompt: "Connecting track — now type where it goes to.",
+			connectingDescription: "Connecting track: {from} → {to}",
+			unknownTrack: "unknown track",
 			noMatch: "No matching track.",
 			raceProgress: "Race {current} of {total}",
 			playerRaceResult: "You: {result} · +{points} pts",

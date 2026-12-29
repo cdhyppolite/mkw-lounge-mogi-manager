@@ -163,6 +163,8 @@ export default {
 			invalidTrack: '「{abbr}」はコース略称として認識されません。{suggestion}?を入力すると不明として扱います。',
 			didYouMean: '次の候補のいずれかですか？',
 			connectingPrompt: '接続コースです。続けて接続先を入力してください。',
+			connectingDescription: '接続コース: {from} → {to}',
+			unknownTrack: '不明なコース',
 			noMatch: '一致するコースがありません。',
 			raceProgress: 'レース {current}/{total}',
 			playerRaceResult: 'あなた: {result} · +{points}ポイント',
