@@ -87,6 +87,44 @@ For detailed instructions, see below.
 
 ![Lounge export](./img/docs/6-export-scores.jpg)
 
+## Optional: Track Labeling & Stats Server
+
+This fork can label which track each race was on and export a mogi as JSON for a self-hosted **MKW Advanced Stats** server. It is **off unless you turn it on**: with no stats server configured (and track labeling off), the app works exactly as before and sends nothing anywhere.
+
+**Setup** – click **📊** in the header:
+
+* **Server URL** – your stats server (must be `https://`). Leave empty to turn sending off.
+* **Upload token** – stored only in this browser (`localStorage`), never in the repo or the export.
+* **Your Lounge player ID** – optional; lets the server follow you across name changes.
+* **Label tracks after each mogi** – on by default when a server is set; can be turned on without a server too.
+* **Test connection** checks the token and downloads the server's track list.
+
+Wars (`WAR - Tag1 vs Tag2` rosters) are never labeled or sent.
+
+**After race 12**, nothing interrupts you: copy the Lounge table as usual. When you're ready, click **📊 Stats** (next to *Export scores*). The app asks which player you are (remembered for next time), then shows each race's results screenshot one at a time and asks **"What track is this?"**:
+
+* Type the abbreviation (case-insensitive), e.g. `bc` → Bowser's Castle, `rgv1` → Ghost Valley 1 (retro). Suggestions appear as you type; **↑/↓** picks one, **Tab** completes.
+* **Enter** accepts and moves on, **Shift+Enter** goes back, **?** marks the track as unknown.
+* **Connecting tracks**: type `FROM>TO` (e.g. `mbc>cc`) or press **↪ Connecting**. Either side can be `?`.
+
+The mogi is then sent to the server ("Sent ✓ — waiting for the Lounge table" is the normal result). If the server can't be reached, the upload is kept in a local outbox and retried later. **💾 Download session JSON** is always available, and clicking **📊 Stats** again lets you fix labels or re-send. Screenshots are never uploaded.
+
+**Live track recognition and next-track picks** (only while a stats server and token are set; turn off with *Recognise each race's track and suggest the next track* in 📊 settings). A **This room** / **Next track** / **Tracks** panel appears under the scoreboard:
+
+* **This room** (open before race 1, folded after; click to reopen): from the room list's MMRs, the MMR you'd gain or lose for each place you could finish, where you'd finish if the room finished in MMR order, and where you stand right now. Below it, people in the room you have a history with: opponents who usually finish above or below you, and how you do with your teammates (`POST /api/stats/room`; only the room list's names and MMRs are sent).
+* Each captured race's track is recognised from its results screen, using the server's labelled races (`GET /api/import/track-examples`, cached in this browser) and an image model loaded once from jsdelivr (~14 MB). All races of the mogi are ranked together, so a track rarely gets picked twice.
+* The best guess is used as the label: nothing to do if it's right. Click guess **2** or **3** to swap, or type any abbreviation in **Other…** and press Enter. Tracks you set are never overwritten. The same guesses appear in the 📊 Stats labeler (**Alt+1/2/3**); if every race already has a track, it goes straight to the summary.
+* **Next track**: where you finished the last race is where you start the next one. The panel shows the server's *Pick a track for your start position* ranking for that place (`GET /api/stats/start-positions`): the best tracks to pick, and the ones to avoid. Tracks already played this mogi are marked.
+* Races whose track you set yourself (typed, or picked from the guesses) teach the server: when the session is sent, each of those races carries its fingerprints and a small 256×144 thumbnail of the results screen, saved as a labelled example. That's how new tracks get recognised. Races left on the recognised guess, and downloaded JSON files, carry none.
+
+**Export format notes** (`schemaVersion: 1`):
+
+* The track list comes from the server (`GET /api/tracks`), with [`src/stats/tracks.json`](./src/stats/tracks.json) as the bundled fallback. Abbreviations are sent uppercase.
+* A connecting track is sent as `track.abbr` = destination, `track.from` = origin (or `null` if unknown) and `track.routeType` = `"connecting"`. Normal tracks have `from: null, routeType: null`.
+* Race numbers are 1–12 in counted order. Results use the roster's Lounge names, and `status` is `ok` or `dc`.
+
+The code for this feature lives in [`src/stats/`](./src/stats/).
+
 ## Fixing Problems
 
 Sometimes the app might not read everything perfectly. Here's what you can do:

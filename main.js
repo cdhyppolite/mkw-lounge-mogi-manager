@@ -13,6 +13,7 @@ import { requestRoster } from "./src/ui/set-roster-dialog.js";
 import { setTeamModeForOcrEnabled } from "./src/capture.js";
 import { setForceManualResolveIfSimilar } from "./src/ocr.js";
 import { t } from "./src/i18n/i18n.js";
+import { connectStatsExport, setupStatsSettings } from "./src/stats/index.js";
 import { Config, getGameMode, isDebugMode } from "./src/util.js";
 
 async function main() {
@@ -48,6 +49,7 @@ async function main() {
 		setTeamModeForOcrEnabled(enabled);
 	});
 	initI18n();
+	setupStatsSettings();
 
 	const startButton = /** @type {HTMLButtonElement} */(document.getElementById('start'));
 
@@ -85,6 +87,7 @@ async function main() {
 	connectScoreboardScreenshotter(snapshotButton, scoreTable, gapTable);
 	connectExportButton(exportBtn, downloadBtn, mogi);
 	connectGallery(raceGallery, mogi);
+	connectStatsExport(mogi);
 	gameModeSelect.addEventListener('change', () => {
 		updateRaceGalleryColumns();
 		mogi.triggerUpdate();

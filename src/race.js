@@ -79,20 +79,27 @@ export class Race {
 	/** @type {string[]} */ #snapshotUrls;
 	get snapshotUrls() { return this.#snapshotUrls; }
 
+	/** True once the user has corrected this race's OCR result. */
+	/** @type {boolean} */ #edited;
+	get edited() { return this.#edited; }
+
 	/**
 	 * @param {number} timestamp
 	 * @param {Placement[]} placements
-	 * @param {string[]} snapshotUrls
+	 * @param {...(string|boolean)} snapshotUrlsAndEdited
 	 */
-	constructor(timestamp, placements, ...snapshotUrls) {
+	constructor(timestamp, placements, ...snapshotUrlsAndEdited) {
 		this.#timestamp = timestamp;
 		this.#placements = placements;
-		this.#snapshotUrls = snapshotUrls;
+		const lastArgument = snapshotUrlsAndEdited[snapshotUrlsAndEdited.length - 1];
+		const edited = typeof lastArgument === "boolean" ? Boolean(snapshotUrlsAndEdited.pop()) : false;
+		this.#snapshotUrls = snapshotUrlsAndEdited.filter((snapshotUrl) => typeof snapshotUrl === "string");
+		this.#edited = edited;
 	}
 
 	/** @param {Placement[]} placements */
 	withPlacements(placements) {
-		return new Race(this.#timestamp, placements, ...this.#snapshotUrls);
+		return new Race(this.#timestamp, placements, ...this.#snapshotUrls, true);
 	}
 
 	/** @returns {Map<string,number>} Player ID => Score */
