@@ -15,6 +15,7 @@ export default {
 		blank: '—',
 		settings: {
 			title: '設定',
+			gameModeDescription: 'ゲームモードを選択します。',
 			forceManualResolveIfSimilar: '似た名前は手動で割り当てる',
 			forceManualResolveIfSimilarDescription: '名前が複数のプレイヤーに一致する可能性がある場合、手動で選択します。',
 			teamOcrDescription: 'チームを有効にできる形式で、実際には有効になっていない場合は、この設定を無効にしてください。'

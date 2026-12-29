@@ -15,6 +15,18 @@
 			<summary id="settingsButton" class="icon-btn" aria-label="Settings" title="Settings" data-i18n-title="settings.title"><span aria-hidden="true">⚙️</span></summary>
 			<div class="settings-menu">
 				<div class="settings-menu-item">
+					<select id="gameMode" aria-label="Select game mode">
+						<option class="gm_vs" value="vs">VS</option>
+						<option class="gm_ko" value="ko">KO</option>
+						<option class="gm_8dx" value="8dx">8dx</option>
+					</select>
+					<p class="settings-menu-description" data-i18n="settings.gameModeDescription">Choose the game mode.</p>
+				</div>
+				<div class="settings-menu-item">
+					<button type="button" id="statsSettingsButton" class="button" data-i18n="statsSettings.button">📊 Stats server settings</button>
+					<p class="settings-menu-description" data-i18n="statsSettings.buttonDescription">Configure the optional stats server and data sharing.</p>
+				</div>
+				<div class="settings-menu-item">
 					<label class="settings-menu-option">
 						<input type="checkbox" id="forceManualResolveIfSimilar" />
 						<span data-i18n="settings.forceManualResolveIfSimilar">Ask to resolve similar names manually</span>
@@ -25,18 +37,8 @@
 					<button type="button" id="teamOcr" class="button" aria-pressed="true" data-i18n="capture.teamModeAuto">Teams Auto</button>
 					<p class="settings-menu-description" data-i18n="settings.teamOcrDescription">Automatically detect team colors when reading race results.</p>
 				</div>
-				<div class="settings-menu-item">
-					<button type="button" id="statsSettingsButton" class="button" data-i18n="statsSettings.button">📊 Stats server settings</button>
-					<p class="settings-menu-description" data-i18n="statsSettings.buttonDescription">Configure the optional stats server and data sharing.</p>
-				</div>
 			</div>
 		</details>
-		<!-- Game mode selector -->
-		<select id="gameMode" aria-label="Select game mode">
-			<option class="gm_vs" value="vs">VS</option>
-			<option class="gm_ko" value="ko">KO</option>
-			<option class="gm_8dx" value="8dx">8dx</option>
-		</select>
 		
 		<!-- language selector -->
 		<select id="locale" aria-label="Select locale">

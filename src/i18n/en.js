@@ -15,6 +15,7 @@ export default {
 		blank: "—",
 		settings: {
 			title: "Settings",
+			gameModeDescription: "Choose game mode.",
 			forceManualResolveIfSimilar: "Ask to resolve similar names manually",
 			forceManualResolveIfSimilarDescription: "Ask you to choose manually when a name could match multiple players.",
 			teamOcrDescription: "Disable this if you're playing a format where teams can be enabled but aren't."
