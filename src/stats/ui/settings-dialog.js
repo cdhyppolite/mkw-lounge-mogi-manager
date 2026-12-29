@@ -31,6 +31,16 @@ function translatePingMessage(message) {
 	return message;
 }
 
+function translateOutboxError(message) {
+	if (message === 'Upload token rejected — check the stats server settings.') return t('statsSession.tokenRejected');
+	if (message === 'Rate limited by the stats server.') return t('statsSession.rateLimited');
+	if (message === 'Could not reach the stats server.') return t('statsSession.cannotReachServer');
+	if (message === 'Export too large for the server.') return t('statsSession.exportTooLarge');
+	const serverError = message.match(/^Stats server error \(HTTP (\d+)\)\.$/);
+	if (serverError) return t('statsSession.serverError', { status: serverError[1] });
+	return message;
+}
+
 /** Open the "Stats server" settings panel. */
 export function openStatsSettings() {
 	const url = el('input', { type: 'url', placeholder: 'https://stats.example.com', autocomplete: 'off', spellcheck: 'false' });
@@ -112,7 +122,7 @@ export function openStatsSettings() {
 		outboxOut.append(
 			el('p', {}, t('statsSettings.outboxWaiting', { count: entries.length })
 				+ (rejected ? ` ${t('statsSettings.outboxRejected', { count: rejected })}` : '')),
-			el('p', { class: 'muted' }, entries.map(e => e.lastError).filter(Boolean).slice(0, 3).join(' · ')),
+			el('p', { class: 'muted' }, entries.map(e => e.lastError ? translateOutboxError(e.lastError) : '').filter(Boolean).slice(0, 3).join(' · ')),
 			el('div', { class: 'row' }, retry, dl, clear),
 		);
 	};

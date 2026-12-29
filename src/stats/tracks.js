@@ -14,10 +14,12 @@ import { statsSettings } from './settings.js';
  * @prop {string[]} aliases Uppercase
  */
 
+import { t } from '../i18n/i18n.js';
+
 export const UNKNOWN_ABBR = '?';
 
 /**
- * Separator for connecting tracks (the route between two tracks), typed as FROM>TO, e.g. "MBC>CC".
+ * Canonical separator for connecting tracks. Input also accepts TO<FROM and stores it as FROM>TO.
  * A race label is stored as "ABBR", "?" or "FROM>TO".
  */
 export const CONNECTING_SEPARATOR = '>';
@@ -145,14 +147,22 @@ export class TrackList {
 	}
 
 	/**
-	 * Resolve a whole typed label: "bc", "?", or a connecting route "mbc>cc" (either side may be "?").
+	 * Resolve a whole typed label: "bc", "?", "mbc>cc" or its reverse "cc<mbc".
 	 * @param {string} input
 	 * @returns {string|null} Canonical label, or null if any part is unknown
 	 */
 	resolveLabel(input) {
-		const value = input.trim().replace(/\s*(?:→|->)\s*/g, CONNECTING_SEPARATOR).replace(/\s*>\s*/g, CONNECTING_SEPARATOR);
+		const raw = input.trim();
 		/** @param {string} part */
 		const one = part => part.trim() === UNKNOWN_ABBR ? UNKNOWN_ABBR : (this.resolve(part)?.abbr ?? null);
+		if (raw.includes('<')) {
+			const parts = raw.split('<');
+			if (parts.length !== 2 || parts.some(part => /[>→]/.test(part))) return null;
+			const [to, from] = parts.map(one);
+			if (!from || !to) return null;
+			return `${from}${CONNECTING_SEPARATOR}${to}`;
+		}
+		const value = raw.replace(/\s*(?:→|->)\s*/g, CONNECTING_SEPARATOR).replace(/\s*>\s*/g, CONNECTING_SEPARATOR);
 		const parts = value.split(CONNECTING_SEPARATOR);
 		if (parts.length > 2) return null;
 		if (parts.length === 1) return value ? one(value) : null;
@@ -167,10 +177,10 @@ export class TrackList {
 	 */
 	describeLabel(label) {
 		/** @param {string} abbr */
-		const nameOf = abbr => abbr === UNKNOWN_ABBR ? 'unknown track' : (this.byAbbr(abbr) ? trackLabel(/** @type {Track} */(this.byAbbr(abbr))) : abbr);
+		const nameOf = abbr => abbr === UNKNOWN_ABBR ? t('statsLabeler.unknownTrack') : (this.byAbbr(abbr) ? trackLabel(/** @type {Track} */(this.byAbbr(abbr))) : abbr);
 		const { abbr, from, connecting } = splitLabel(label);
-		if (connecting) return `Connecting track: ${nameOf(/** @type {string} */(from))} → ${nameOf(abbr)}`;
-		if (abbr === UNKNOWN_ABBR) return 'Unknown — left out of track stats';
+		if (connecting) return t('statsLabeler.connectingDescription', { from: nameOf(/** @type {string} */(from)), to: nameOf(abbr) });
+		if (abbr === UNKNOWN_ABBR) return t('statsLabeler.unknownRace');
 		return nameOf(abbr);
 	}
 

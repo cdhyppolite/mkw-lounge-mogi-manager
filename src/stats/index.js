@@ -13,6 +13,7 @@ import { el } from './ui/dom.js';
 import { createLivePanel } from './ui/live-panel.js';
 import { runFinishFlow } from './ui/session-dialog.js';
 import { openStatsSettings } from './ui/settings-dialog.js';
+import { t } from '../i18n/i18n.js';
 
 function injectStyles() {
 	if (document.getElementById('stats-css')) return;
@@ -52,7 +53,13 @@ export function connectStatsExport(mogi) {
 	// selfName starts empty: the picker is shown once per mogi, preselecting the remembered name.
 	const session = new StatsSession(mogi);
 
-	const btn = el('button', { type: 'button', disabled: true, title: 'Label tracks and export/send stats' }, '📊 Stats');
+	const btn = el('button', {
+		type: 'button',
+		disabled: true,
+		title: t('statsSession.buttonTitle'),
+		'data-i18n': 'statsSession.button',
+		'data-i18n-title': 'statsSession.buttonTitle',
+	}, t('statsSession.button'));
 	document.getElementById('exportScores')?.before(btn);
 	btn.addEventListener('click', () => runFinishFlow(session));
 
@@ -82,7 +89,7 @@ export function connectStatsExport(mogi) {
 		if (!mogi.ended) { session.endHintShown = false; return; }
 		if (session.endHintShown || session.sent || !statsSettings.featureEnabled) return;
 		session.endHintShown = true;
-		setTimeout(() => info('Mogi finished — click 📊 Stats when you\'re ready to label tracks and send stats.', { timeout: 6000 }), 400);
+		setTimeout(() => info(t('statsSession.mogiFinishedToast'), { timeout: 6000 }), 400);
 	});
 	refresh();
 

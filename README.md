@@ -105,7 +105,7 @@ Wars (`WAR - Tag1 vs Tag2` rosters) are never labeled or sent.
 
 * Type the abbreviation (case-insensitive), e.g. `bc` → Bowser's Castle, `rgv1` → Ghost Valley 1 (retro). Suggestions appear as you type; **↑/↓** picks one, **Tab** completes.
 * **Enter** accepts and moves on, **Shift+Enter** goes back, **?** marks the track as unknown.
-* **Connecting tracks**: type `FROM>TO` (e.g. `mbc>cc`) or press **↪ Connecting**. Either side can be `?`.
+* **Connecting tracks**: type `FROM>TO` (e.g. `mbc>cc`) or the reverse form `TO<FROM` (e.g. `cc<mbc`), or press **↪ Connecting**. Either side can be `?`.
 
 The mogi is then sent to the server ("Sent ✓ — waiting for the Lounge table" is the normal result). If the server can't be reached, the upload is kept in a local outbox and retried later. **💾 Download session JSON** is always available, and clicking **📊 Stats** again lets you fix labels or re-send. Screenshots are never uploaded.
 

@@ -166,11 +166,17 @@ export function createLivePanel(session, recognizer) {
 
 	const renderRaces = () => {
 		const races = session.races;
+		const recognitionError = recognizer.message.replace(/^Track recognition off:\s*/, '');
+		const translatedRecognitionError = ({
+			'the server has no labelled track examples yet': t('statsLive.recognitionNoExamples'),
+			'Upload token rejected': t('statsLive.recognitionTokenRejected'),
+			'This stats server is too old for track recognition (update it)': t('statsLive.recognitionServerOld'),
+		})[recognitionError] ?? recognitionError;
 		status.textContent = recognizer.status === 'loading' ? t('statsLive.recognitionLoading')
 			: recognizer.status === 'ready' ? recognizer.message.startsWith('Image model unavailable')
 				? t('statsLive.recognitionColorOnly')
 				: t('statsLive.recognitionReady', { count: recognizer.exampleCount })
-			: recognizer.status === 'error' ? t('statsLive.recognitionOff', { error: recognizer.message.replace(/^Track recognition off:\s*/, '') })
+			: recognizer.status === 'error' ? t('statsLive.recognitionOff', { error: translatedRecognitionError })
 			: '';
 		status.classList.toggle('stats-error', recognizer.status === 'error');
 		if (!races.length) {

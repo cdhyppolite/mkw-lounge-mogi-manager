@@ -72,11 +72,11 @@ export function labelTracks(session, tracks, startIndex) {
 		const dialog = el('dialog', { class: 'stats-labeler-dialog' }, form);
 		document.body.append(dialog);
 
-		/** For a connecting route being typed ("MBC>C"), suggestions apply to the part after ">". */
+		/** For a connecting route, suggestions apply to the part after its typed separator. */
 		const segments = () => {
 			const value = input.value;
-			const i = value.lastIndexOf(CONNECTING_SEPARATOR);
-			return i < 0 ? { prefix: '', segment: value } : { prefix: value.slice(0, i + 1).trim(), segment: value.slice(i + 1) };
+			const separator = Math.max(value.lastIndexOf(CONNECTING_SEPARATOR), value.lastIndexOf('<'));
+			return separator < 0 ? { prefix: '', segment: value } : { prefix: value.slice(0, separator + 1).trim(), segment: value.slice(separator + 1) };
 		};
 
 		/** @type {Track[]} */ let currentSuggestions = [];
@@ -125,12 +125,12 @@ export function labelTracks(session, tracks, startIndex) {
 					resolved.textContent = `✓ ${t ? `${t.abbr} — ${trackLabel(t)}` : `${label} — ${describeLabel(label)}`}`;
 				} else if (showError) {
 					resolved.classList.add('stats-error');
-					const bad = value.split(CONNECTING_SEPARATOR).map(x => x.trim()).filter(x => x !== UNKNOWN_ABBR && !tracks.resolve(x));
+					const bad = value.split(/[<>]/).map(x => x.trim()).filter(x => x !== UNKNOWN_ABBR && !tracks.resolve(x));
 					resolved.textContent = t('statsLabeler.invalidTrack', {
 						abbr: (bad.join(', ') || value).toUpperCase(),
 						suggestion: currentSuggestions.length ? ` ${t('statsLabeler.didYouMean')}` : '',
 					});
-				} else if (value.includes(CONNECTING_SEPARATOR) && !segment.trim()) {
+				} else if (/[><]$/.test(value) && !segment.trim()) {
 					resolved.textContent = t('statsLabeler.connectingPrompt');
 				} else {
 					resolved.textContent = currentSuggestions.length ? '' : t('statsLabeler.noMatch');
@@ -238,7 +238,7 @@ export function labelTracks(session, tracks, startIndex) {
 		back.addEventListener('click', () => { if (idx > 0) go(idx - 1); });
 		skip.addEventListener('click', () => accept(UNKNOWN_ABBR));
 		connecting.addEventListener('click', () => {
-			if (!input.value.includes(CONNECTING_SEPARATOR)) input.value = input.value.trim() + CONNECTING_SEPARATOR;
+			if (!/[<>]/.test(input.value)) input.value = input.value.trim() + CONNECTING_SEPARATOR;
 			input.focus();
 			highlighted = -1;
 			update();
