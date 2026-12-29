@@ -14,11 +14,17 @@
 		<details class="settings-menu-container">
 			<summary id="settingsButton" class="icon-btn" aria-label="Settings" title="Settings" data-i18n-title="settings.title"><span aria-hidden="true">⚙️</span></summary>
 			<div class="settings-menu">
-				<label class="settings-menu-option">
-					<input type="checkbox" id="forceManualResolveIfSimilar" />
-					<span data-i18n="settings.forceManualResolveIfSimilar">Ask to resolve similar names manually</span>
-				</label>
-				<button type="button" id="teamOcr" class="button" aria-pressed="true" data-i18n="capture.teamModeAuto">Teams Auto</button>
+				<div class="settings-menu-item">
+					<label class="settings-menu-option">
+						<input type="checkbox" id="forceManualResolveIfSimilar" />
+						<span data-i18n="settings.forceManualResolveIfSimilar">Ask to resolve similar names manually</span>
+					</label>
+					<p class="settings-menu-description" data-i18n="settings.forceManualResolveIfSimilarDescription">Ask you to choose manually when a name could match multiple players.</p>
+				</div>
+				<div class="settings-menu-item">
+					<button type="button" id="teamOcr" class="button" aria-pressed="true" data-i18n="capture.teamModeAuto">Teams Auto</button>
+					<p class="settings-menu-description" data-i18n="settings.teamOcrDescription">Automatically detect team colors when reading race results.</p>
+				</div>
 			</div>
 		</details>
 		<!-- Game mode selector -->

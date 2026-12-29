@@ -15,7 +15,9 @@ export default {
 		blank: "—",
 		settings: {
 			title: "Einstellungen",
-			forceManualResolveIfSimilar: "Ähnliche Namen manuell zuordnen lassen"
+			forceManualResolveIfSimilar: "Ähnliche Namen manuell zuordnen lassen",
+			forceManualResolveIfSimilarDescription: "Bei Namen, die zu mehreren Spielern passen könnten, manuell nachfragen.",
+			teamOcrDescription: "Deaktiviere diese Option, wenn du in einem Format spielst, in dem Teams aktiviert werden können, aber nicht aktiviert sind."
 		},
 
 		landingPage: {

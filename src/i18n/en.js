@@ -15,7 +15,9 @@ export default {
 		blank: "—",
 		settings: {
 			title: "Settings",
-			forceManualResolveIfSimilar: "Ask to resolve similar names manually"
+			forceManualResolveIfSimilar: "Ask to resolve similar names manually",
+			forceManualResolveIfSimilarDescription: "Ask you to choose manually when a name could match multiple players.",
+			teamOcrDescription: "Disable this if you're playing a format where teams can be enabled but aren't."
 		},
 		landingPage: {
 			lead: "Capture, OCR, score; right in your browser. No installs, no uploads.",

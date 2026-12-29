@@ -21,8 +21,15 @@ async function main() {
 
 	const localeSelect = /** @type {HTMLSelectElement} */(document.getElementById('locale'));
 	const gameModeSelect = /** @type {HTMLSelectElement} */(document.getElementById('gameMode'));
+	const settingsMenu = /** @type {HTMLDetailsElement} */(document.querySelector('.settings-menu-container'));
 	const teamOcrToggle = /** @type {HTMLButtonElement} */(document.getElementById('teamOcr'));
 	const forceManualResolveToggle = /** @type {HTMLInputElement} */(document.getElementById('forceManualResolveIfSimilar'));
+
+	document.addEventListener('click', event => {
+		if (event.target instanceof Node && !settingsMenu.contains(event.target)) {
+			settingsMenu.open = false;
+		}
+	});
 
 	setupLocaleSwitcher(localeSelect);
 	const lockGameModeToRosterSize = setupGameModeSwitcher(gameModeSelect);

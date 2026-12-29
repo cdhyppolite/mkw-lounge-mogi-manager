@@ -231,20 +231,40 @@ p {
 	right: 0;
 	z-index: 10;
 	display: flex;
-	min-width: 240px;
 	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
+	gap: 16px;
+	width: min(440px, calc(100vw - 24px));
+	box-sizing: border-box;
+	padding: 16px;
 	background: #0f0f0f;
 	border: 1px solid #333;
 	border-radius: 12px;
 	box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
 }
 
+.settings-menu-item {
+	display: grid;
+	grid-template-columns: minmax(145px, .9fr) minmax(0, 1.3fr);
+	gap: 12px;
+	align-items: center;
+}
+
+.settings-menu-item + .settings-menu-item {
+	padding-top: 16px;
+	border-top: 1px solid #333;
+}
+
 .settings-menu-option {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+}
+
+.settings-menu-description {
+	margin: 0;
+	color: #9aa0a6;
+	font-size: 12px;
+	line-height: 1.4;
 }
 
 /* Buttons: semantic variants */

@@ -15,7 +15,9 @@ export default {
 		blank: "—",
 		settings: {
 			title: "Paramètres",
-			forceManualResolveIfSimilar: "Demander la résolution manuelle des noms similaires"
+			forceManualResolveIfSimilar: "Demander la résolution manuelle des noms similaires",
+			forceManualResolveIfSimilarDescription: "Vous demander de choisir lorsqu'un nom peut correspondre à plusieurs joueurs.",
+			teamOcrDescription: "À désactiver si vous jouez dans un format où les équipes peuvent être activées, mais ne le sont pas."
 		},
 
 		landingPage: {
