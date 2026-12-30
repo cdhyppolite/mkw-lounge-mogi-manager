@@ -1,6 +1,7 @@
 import { Config } from '../util.js';
 import en from './en.js';
 let cur = en;
+let localeRequest = 0;
 
 const listeners = new Set();
 const notify = () => listeners.forEach(fn => fn(cur._meta?.code || 'en'));
@@ -26,14 +27,17 @@ const merge = (base, over) => {
 
 /** @param {string} locale */
 export async function setLocale(locale) {
+	const request = ++localeRequest;
 	if( locale === 'en') {
 		cur = en;
 	}
 	else {
 		try {
 			const mod = await import(`./${locale}.js`);
+			if (request !== localeRequest) return;
 			cur = merge(en, mod.default || {});
 		} catch(e) {
+			if (request !== localeRequest) return;
 			console.warn('i18n: Failed to load locale', locale, e);
 			cur = en;
 		}
