@@ -75,6 +75,23 @@ export function connectStatsExport(mogi) {
 		if (statsSettings.liveEnabled) { recognizer.start(); recognizer.update(); }
 		live.refresh();
 	};
+	let deferredRefreshTimer = null;
+	let deferredRefreshIdle = null;
+	const scheduleDeferredRefresh = () => {
+		// Stats work is intentionally lower priority than capture/OCR and the rest of the Mogi.
+		// Coalesce repeated updates and run them in an idle browser period.
+		if (deferredRefreshTimer != null || deferredRefreshIdle != null) return;
+		const run = () => {
+			deferredRefreshTimer = null;
+			deferredRefreshIdle = null;
+			refresh();
+		};
+		if (typeof window.requestIdleCallback === 'function') {
+			deferredRefreshIdle = window.requestIdleCallback(run, { timeout: 1000 });
+		} else {
+			deferredRefreshTimer = window.setTimeout(run, 250);
+		}
+	};
 	let linkedTo = statsSettings.liveEnabled ? statsSettings.serverUrl + statsSettings.token : '';
 	window.addEventListener(SETTINGS_CHANGED_EVENT, () => {
 		const now = statsSettings.liveEnabled ? statsSettings.serverUrl + statsSettings.token : '';
@@ -85,7 +102,8 @@ export function connectStatsExport(mogi) {
 	// Nothing opens by itself when the mogi ends (so the Lounge table can be copied first);
 	// the finish flow starts only from the Stats button. Just point at it once.
 	mogi.addEventListener('update', () => {
-		refresh();
+		// Defer all stats UI/network/recognition work so capture and OCR keep priority.
+		scheduleDeferredRefresh();
 		if (!mogi.ended) { session.endHintShown = false; return; }
 		if (session.endHintShown || session.sent || !statsSettings.featureEnabled) return;
 		session.endHintShown = true;

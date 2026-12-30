@@ -15,6 +15,25 @@ import { loadTracks, splitLabel, UNKNOWN_ABBR } from './tracks.js';
 
 export const RECOGNIZER_STATUS_EVENT = 'status';
 
+/**
+ * Run recognizer work only when the browser is idle. Capture/OCR and normal UI remain
+ * higher priority; the 1-second timeout prevents track recognition from staying pending.
+ * @param {() => void|Promise<void>} work
+ * @returns {Promise<void>}
+ */
+function scheduleIdle(work) {
+	return new Promise(resolve => {
+		const run = () => {
+			Promise.resolve(work()).finally(resolve);
+		};
+		if (typeof window.requestIdleCallback === 'function') {
+			window.requestIdleCallback(run, { timeout: 1000 });
+		} else {
+			window.setTimeout(run, 250);
+		}
+	});
+}
+
 export class TrackRecognizer extends EventTarget {
 	/** @type {'idle'|'loading'|'ready'|'error'} */
 	status = 'idle';
@@ -85,21 +104,21 @@ export class TrackRecognizer extends EventTarget {
 			if (this.#scores.has(ts) || this.#working.has(ts)) continue;
 			this.#working.add(ts);
 			// One at a time: the image model is the slow part and shares the GPU with the video.
-			this.#queue = this.#queue.then(async () => {
-				try {
-					const snapshotUrl = race.snapshotUrls[0];
-					if (!snapshotUrl) { this.#scores.set(ts, null); return; }
-					const { fp, frame } = await readFrame(snapshotUrl);
-					this.session.frames.set(ts, frame); // sent with the session if you set this race's track
-					this.#scores.set(ts, scorer(fp));
-				} catch (e) {
-					console.warn('[tracks] could not read race frame', e);
-					this.#scores.set(ts, null);
-				} finally {
-					this.#working.delete(ts);
-				}
-				this.#rank();
-			});
+			this.#queue = this.#queue.then(() => scheduleIdle(async () => {
+					try {
+						const snapshotUrl = race.snapshotUrls[0];
+						if (!snapshotUrl) { this.#scores.set(ts, null); return; }
+						const { fp, frame } = await readFrame(snapshotUrl);
+						this.session.frames.set(ts, frame); // sent with the session if you set this race's track
+						this.#scores.set(ts, scorer(fp));
+					} catch (e) {
+						console.warn('[tracks] could not read race frame', e);
+						this.#scores.set(ts, null);
+					} finally {
+						this.#working.delete(ts);
+					}
+					this.#rank();
+				}));
 		}
 		this.#rank();
 	}
