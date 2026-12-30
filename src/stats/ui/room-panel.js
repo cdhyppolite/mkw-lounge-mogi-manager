@@ -107,13 +107,21 @@ export function createRoomPanel(session, me) {
 		if (error) { body.replaceChildren(el('p', { class: 'stats-error' }, t('statsRoom.loadError'))); return; }
 		if (!room) { body.replaceChildren(el('p', { class: 'muted' }, t('statsRoom.loading'))); return; }
 
-		const s = room.self;
-		summaryNote.textContent = s ? ` · ${t('statsRoom.summary', { mmr: nf.format(Math.round(s.mmr)), team: room.format === 'FFA' ? '' : ` ${t('statsRoom.team')}`, average: nf.format(room.roomAvg), difference: signed(s.vsRoom) })}` : '';
+		const s = room.selfSummary ?? room.self;
+		const places = Array.isArray(s?.places) ? s.places : [];
+		summaryNote.textContent = s
+			? ` · ${t('statsRoom.summary', {
+				mmr: nf.format(Math.round(s.mmr)),
+				team: room.format === 'FFA' ? '' : ` ${t('statsRoom.team')}`,
+				average: nf.format(room.roomAvg),
+				difference: signed(s.vsRoom),
+				})}`
+			: '';
 		const parts = [];
 
 		if (!s) {
 			parts.push(el('p', { class: 'muted' }, t('statsRoom.choosePlayer')));
-		} else {
+		} else if (places.length > 0) {
 			const now = mogi.ended ? null : placeNow();
 			const final = mogi.ended ? placeNow() : null;
 			parts.push(el('div', { class: 'stats-places', role: 'list', 'aria-label': t('statsRoom.placeListAria') },
