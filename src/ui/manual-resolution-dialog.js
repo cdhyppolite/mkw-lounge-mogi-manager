@@ -5,7 +5,7 @@ import { fmt, t } from "../i18n/i18n.js";
 import { areNamesSimilar } from "../player.js";
 import { toLetter } from "../util.js";
 
-function makeDialog() {
+function makeDialog(previewUrl) {
 	const dialog = document.createElement('dialog');
 	dialog.innerHTML = `
 		<form method="dialog" class="modal">
@@ -17,11 +17,19 @@ function makeDialog() {
 			</footer>
 		</form>
 	`;
+	const preview = document.createElement('img');
+	preview.className = 'manual-resolution-preview';
+	preview.src = previewUrl;
+	preview.alt = t('manualResolution.capturedScreen');
+	dialog.querySelector('h3')?.after(preview);
 	const grid = /** @type {HTMLDivElement} */(dialog.querySelector('div.grid'));
 	const cancel = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=cancel]'));
 	const confirm = /** @type {HTMLButtonElement} */(dialog.querySelector('button[value=confirm]'));
 	document.body.append(dialog);
-	dialog.addEventListener('close', () => dialog.remove());
+	dialog.addEventListener('close', () => {
+		dialog.remove();
+		URL.revokeObjectURL(previewUrl);
+	});
 	return { dialog, grid, cancel, confirm };
 }
 
@@ -30,11 +38,12 @@ function makeDialog() {
  * @param {Player[]} remaining
  * @param {number} placementDisplayOffset
  * @param {boolean} allowFinalPlayerAutoAssign
+ * @param {string} previewUrl
  * @returns {Promise<boolean>} true = confirmed/applied, false = canceled
  */
-export function manualResolve(placements, remaining, placementDisplayOffset=0, allowFinalPlayerAutoAssign=true) {
+export function manualResolve(placements, remaining, placementDisplayOffset=0, allowFinalPlayerAutoAssign=true, previewUrl) {
 	return new Promise((resolve) => {
-		const { dialog, grid, cancel, confirm } = makeDialog();
+		const { dialog, grid, cancel, confirm } = makeDialog(previewUrl);
 		grid.innerHTML = '';
 
 		const unresolved = placements.filter(p => !p.playerId);

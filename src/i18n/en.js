@@ -289,7 +289,8 @@ export default {
 		},
 		manualResolution: {
 			title: "Resolve unmatched players",
-			selectPlayer: "— Select player —"
+			selectPlayer: "— Select player —",
+			capturedScreen: "Captured screen for player assignment"
 		},
 		editRace: {
 			title: "Edit race",

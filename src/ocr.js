@@ -483,7 +483,8 @@ export async function processResultsScreen(canvas, nameRects, roster, teamMode=f
 		else {
 			// On the first half of a 24-player race, unshown players are still available,
 			// so the resolver must not assume the final unmatched player is the only candidate.
-			const confirmed = await manualResolve(placements, remaining, placementDisplayOffset, allowFinalPlayerAutoAssign);
+			const previewUrl = await snapshotBlobUrlFromCanvas(canvas);
+			const confirmed = await manualResolve(placements, remaining, placementDisplayOffset, allowFinalPlayerAutoAssign, previewUrl);
 			if (!confirmed) {
 				if( dbg ) dbg.outcome = 'manual_cancelled';
 				const err = new Error('Manual resolve canceled');

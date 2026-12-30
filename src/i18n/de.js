@@ -294,7 +294,8 @@ export default {
 
 		manualResolution: {
 			title: "Nicht zugeordnete Spieler auflösen",
-			selectPlayer: "— Spieler auswählen —"
+			selectPlayer: "— Spieler auswählen —",
+			capturedScreen: "Aufgenommener Bildschirm zur Spielerzuordnung"
 		},
 
 		editRace: {

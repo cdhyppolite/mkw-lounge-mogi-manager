@@ -63,6 +63,9 @@ function sanitize(raw) {
 	return out;
 }
 
+/**
+ * @param {string} mode
+ */
 async function loadBundled(mode) {
 	const cached = bundled.get(mode);
 	if (cached) return cached;

@@ -293,7 +293,8 @@ export default {
 
 		manualResolution: {
 			title: "Résoudre les joueurs non appariés",
-			selectPlayer: "— Sélectionner un joueur —"
+			selectPlayer: "— Sélectionner un joueur —",
+			capturedScreen: "Écran capturé pour l'assignation des joueurs"
 		},
 
 		editRace: {

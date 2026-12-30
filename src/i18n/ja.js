@@ -289,7 +289,8 @@ export default {
 
 		manualResolution: {
 			title: '未確定プレイヤーの割り当て',
-			selectPlayer: '— プレイヤーを選択 —'
+			selectPlayer: '— プレイヤーを選択 —',
+			capturedScreen: 'プレイヤー割り当て用にキャプチャした画面'
 		},
 
 		editRace: {
