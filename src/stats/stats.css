@@ -167,7 +167,6 @@
 .stats-track-input input {
 	flex: 1 1 auto;
 	font-size: 20px !important;
-	text-transform: uppercase;
 	letter-spacing: .05em;
 }
 
@@ -379,7 +378,6 @@ table.stats-races td {
 	padding: 3px 9px;
 	font: inherit;
 	font-size: 13px;
-	text-transform: uppercase;
 }
 
 .stats-live-swaps input {

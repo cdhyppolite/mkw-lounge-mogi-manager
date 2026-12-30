@@ -1,17 +1,18 @@
 // Track list for labeling. Source of truth is the stats server (GET /api/tracks);
-// a cached copy lives in localStorage, and ./tracks.json is the bundled fallback.
+// a cached copy lives in localStorage, and the mode-specific JSON is the bundled fallback.
 
 import { fetchTracks } from './api.js';
 import { statsSettings } from './settings.js';
+import { getGameMode } from '../util.js';
 
 /**
  * @typedef {Object} Track
- * @prop {string} abbr Uppercase abbreviation, the track's identifier
+ * @prop {string} abbr abbreviation, the track's identifier
  * @prop {string} name
  * @prop {string|null} cup
  * @prop {boolean} isRetro
  * @prop {string|null} origin
- * @prop {string[]} aliases Uppercase
+ * @prop {string[]} aliases
  */
 
 import { t } from '../i18n/i18n.js';
@@ -34,8 +35,8 @@ export function splitLabel(label) {
 	return { abbr: label.slice(i + 1), from: label.slice(0, i), connecting: true };
 }
 
-/** @type {Track[]|null} */
-let bundled = null;
+/** @type {Map<string, Promise<Track[]>>} */
+const bundled = new Map();
 let lastBackgroundRefresh = 0;
 
 /**
@@ -48,7 +49,7 @@ function sanitize(raw) {
 	const out = [];
 	for (const t of raw) {
 		if (!t || typeof t !== 'object') continue;
-		const abbr = String(t.abbr ?? '').trim().toUpperCase();
+		const abbr = String(t.abbr ?? '').trim();
 		const name = String(t.name ?? '').trim();
 		if (!abbr || !name || abbr === UNKNOWN_ABBR) continue;
 		out.push({
@@ -56,22 +57,40 @@ function sanitize(raw) {
 			cup: typeof t.cup === 'string' ? t.cup : null,
 			isRetro: !!t.isRetro,
 			origin: typeof t.origin === 'string' ? t.origin : null,
-			aliases: Array.isArray(t.aliases) ? t.aliases.map((/** @type {unknown} */ a) => String(a).trim().toUpperCase()).filter(Boolean) : [],
+			aliases: Array.isArray(t.aliases) ? t.aliases.map((/** @type {unknown} */ a) => String(a).trim()).filter(Boolean) : [],
 		});
 	}
 	return out;
 }
 
-async function loadBundled() {
-	if (bundled) return bundled;
-	try {
-		const res = await fetch(new URL('./tracks.json', import.meta.url));
-		bundled = sanitize(await res.json());
-	} catch (e) {
-		console.warn('Could not load bundled tracks.json', e);
-		bundled = [];
-	}
-	return bundled;
+async function loadBundled(mode) {
+	const cached = bundled.get(mode);
+	if (cached) return cached;
+
+	const filename = mode === 'ko' ? 'tracks-KO.json' : mode === '8dx' ? 'tracks-8dx.json' : 'tracks.json';
+	const tracks = fetch(new URL(`./${filename}`, import.meta.url))
+		.then(res => res.json())
+		.then(sanitize)
+		.catch(e => {
+			console.warn(`Could not load bundled ${filename}`, e);
+			return [];
+		});
+	bundled.set(mode, tracks);
+	return tracks;
+}
+
+/**
+ * Keep the selected bundled file authoritative while using server metadata when available.
+ * @param {Track[]} serverTracks
+ * @param {Track[]} bundledTracks
+ * @returns {Track[]}
+ */
+function restrictToBundledTracks(serverTracks, bundledTracks) {
+	const serverByAbbr = new Map(serverTracks.map(track => [track.abbr.toUpperCase(), track]));
+	return bundledTracks.map(track => {
+		const serverTrack = serverByAbbr.get(track.abbr.toUpperCase());
+		return serverTrack ? { ...serverTrack, abbr: track.abbr } : track;
+	});
 }
 
 /** @returns {Track[]|null} */
@@ -103,6 +122,9 @@ export async function refreshTracksFromServer(server) {
  * @returns {Promise<TrackList>}
  */
 export async function loadTracks() {
+	const mode = getGameMode();
+	const bundledTracks = await loadBundled(mode);
+	const allowConnecting = mode === 'vs';
 	if (statsSettings.serverConfigured) {
 		const cached = readCache();
 		if (cached) {
@@ -110,31 +132,35 @@ export async function loadTracks() {
 				lastBackgroundRefresh = Date.now();
 				refreshTracksFromServer().catch(() => { /* keep cache */ });
 			}
-			return new TrackList(cached, 'server (cached)');
+			return new TrackList(restrictToBundledTracks(cached, bundledTracks), 'server (cached)', allowConnecting);
 		}
 		try {
-			return new TrackList(await refreshTracksFromServer(), 'server');
+			const serverTracks = await refreshTracksFromServer();
+			return new TrackList(restrictToBundledTracks(serverTracks, bundledTracks), 'server', allowConnecting);
 		} catch (e) {
 			console.warn('Could not fetch tracks from the stats server, using bundled list', e);
 		}
 	}
-	return new TrackList(await loadBundled(), 'bundled');
+	return new TrackList(bundledTracks, 'bundled', allowConnecting);
 }
 
 export class TrackList {
 	/** @type {Track[]} */ tracks;
 	/** @type {string} */ source;
+	/** @type {boolean} */ allowsConnecting;
 	/** @type {Map<string, Track>} */ #lookup = new Map();
 
 	/**
 	 * @param {Track[]} tracks
 	 * @param {string} source
+	 * @param {boolean} allowsConnecting
 	 */
-	constructor(tracks, source) {
+	constructor(tracks, source, allowsConnecting) {
 		this.tracks = tracks;
 		this.source = source;
-		for (const t of tracks) this.#lookup.set(t.abbr, t);
-		for (const t of tracks) for (const a of t.aliases) if (!this.#lookup.has(a)) this.#lookup.set(a, t);
+		this.allowsConnecting = allowsConnecting;
+		for (const t of tracks) this.#lookup.set(t.abbr.toUpperCase(), t);
+		for (const t of tracks) for (const a of t.aliases) if (!this.#lookup.has(a.toUpperCase())) this.#lookup.set(a.toUpperCase(), t);
 	}
 
 	/**
@@ -153,6 +179,8 @@ export class TrackList {
 	 */
 	resolveLabel(input) {
 		const raw = input.trim();
+		// Connecting routes are only valid in the standard VS game mode.
+		if (!this.allowsConnecting && /[<>→]/.test(raw)) return null;
 		/** @param {string} part */
 		const one = part => part.trim() === UNKNOWN_ABBR ? UNKNOWN_ABBR : (this.resolve(part)?.abbr ?? null);
 		if (raw.includes('<')) {
@@ -198,18 +226,25 @@ export class TrackList {
 	suggest(input, limit = 6) {
 		const q = input.trim().toUpperCase();
 		if (!q || q === UNKNOWN_ABBR) return [];
+
 		/** @param {Track} t */
 		const rank = t => {
-			if (t.abbr === q) return 0;
-			if (t.aliases.includes(q)) return 1;
-			if (t.abbr.startsWith(q)) return 2;
-			if (t.aliases.some(a => a.startsWith(q))) return 3;
+			const abbr = t.abbr.toUpperCase();
+			const aliases = t.aliases.map(a => a.toUpperCase());
+
+			if (abbr === q) return 0;
+			if (aliases.includes(q)) return 1;
+			if (abbr.startsWith(q)) return 2;
+			if (aliases.some(a => a.startsWith(q))) return 3;
+
 			const name = t.name.toUpperCase();
 			if (name.split(/[\s.'-]+/).some(w => w.startsWith(q))) return 4;
 			if (name.includes(q)) return 5;
-			if (q.length >= 2 && levenshtein(q, t.abbr) <= 1) return 6;
+			if (q.length >= 2 && levenshtein(q, abbr) <= 1) return 6;
+
 			return -1;
 		};
+
 		return this.tracks
 			.map(t => ({ t, r: rank(t) }))
 			.filter(x => x.r >= 0)

@@ -132,7 +132,10 @@ export function createLivePanel(session, recognizer) {
 		if (!startPicks.races) return nextBody.replaceChildren(intro, el('p', { class: 'muted' }, t('statsLive.noMatchedRaces')));
 
 		const st = startPicks.byStart?.[start - 1];
-		const listForStart = /** @type {any[]} */(startPicks.picks?.[start] ?? []);
+		const allowedTracks = new Set((tracks?.tracks ?? []).map(track => track.abbr.toUpperCase()));
+		// Only the tracks present in the gamemode can be recommended.
+		const listForStart = /** @type {any[]} */(startPicks.picks?.[start] ?? [])
+			.filter(track => allowedTracks.has(String(track.abbr).toUpperCase()));
 		const played = new Set(races.map(r => splitLabel(session.labelOf(r) ?? UNKNOWN_ABBR).abbr));
 		// Tracks already raced this mogi are left out entirely; the next best/worst fill in.
 		const open = listForStart.filter(t => !played.has(t.abbr));
@@ -213,7 +216,7 @@ export function createLivePanel(session, recognizer) {
 
 			const input = el('input', {
 				type: 'text', list: 'stats-live-tracklist', placeholder: t('statsLive.otherTrack'), size: '7', autocomplete: 'off',
-				spellcheck: 'false', autocapitalize: 'characters', 'aria-label': t('statsLive.raceTrackAria', { race: i + 1 }), 'data-stats-race': String(i),
+				spellcheck: 'false', autocapitalize: 'off', 'aria-label': t('statsLive.raceTrackAria', { race: i + 1 }), 'data-stats-race': String(i),
 			});
 			const apply = () => {
 				const v = input.value.trim();
@@ -221,7 +224,7 @@ export function createLivePanel(session, recognizer) {
 				const resolved = tracks?.resolveLabel(v) ?? null;
 				if (!resolved) {
 					input.classList.add('stats-error');
-					input.title = t('statsLive.invalidTrackAbbr', { abbr: v.toUpperCase() });
+					input.title = t('statsLive.invalidTrackAbbr', { abbr: v });
 					return;
 				}
 				input.value = '';
@@ -273,6 +276,7 @@ export function createLivePanel(session, recognizer) {
 	loadTracks().then(t => {
 		tracks = t;
 		datalist.replaceChildren(...t.tracks.map(x => el('option', { value: x.abbr }, trackLabel(x))));
+		renderNext();
 		renderRaces();
 	});
 

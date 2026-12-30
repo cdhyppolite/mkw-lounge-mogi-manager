@@ -11,7 +11,7 @@
 
 import { loadExamples } from './examples.js';
 import { loadModel, makeScorer, readFrame, suggestForMogi } from './recognizer.js';
-import { splitLabel, UNKNOWN_ABBR } from './tracks.js';
+import { loadTracks, splitLabel, UNKNOWN_ABBR } from './tracks.js';
 
 export const RECOGNIZER_STATUS_EVENT = 'status';
 
@@ -22,6 +22,10 @@ export class TrackRecognizer extends EventTarget {
 	exampleCount = 0;
 	/** @type {((q: Fingerprints) => Scored[])|null} */
 	#scorer = null;
+	/** @type {Set<string>} */
+	#allowedTracks = new Set();
+	/** @type {import('./tracks.js').TrackList|null} */
+	#tracks = null;
 	/** @type {Map<number, Scored[]|null>} race timestamp => scores (null = couldn't read) */
 	#scores = new Map();
 	/** @type {Set<number>} */
@@ -46,8 +50,10 @@ export class TrackRecognizer extends EventTarget {
 		if (this.status === 'loading' || this.status === 'ready') return;
 		this.#setStatus('loading', 'Loading track recognition…');
 		try {
-			const examples = await loadExamples();
+			const [examples, tracks] = await Promise.all([loadExamples(), loadTracks()]);
 			if (!examples.length) throw new Error('the server has no labelled track examples yet');
+			this.#tracks = tracks;
+			this.#allowedTracks = new Set(tracks.tracks.map(track => track.abbr.toUpperCase()));
 			this.#scorer = makeScorer(examples);
 			this.exampleCount = examples.length;
 			// The palette alone still works if the model can't load (much less accurate).
@@ -65,6 +71,7 @@ export class TrackRecognizer extends EventTarget {
 	/** Forget the examples and scores (the server changed); start() loads them again. */
 	reset() {
 		this.#scorer = null;
+		this.#tracks = null;
 		this.#scores.clear();
 		this.#setStatus('idle', '');
 	}
@@ -103,10 +110,18 @@ export class TrackRecognizer extends EventTarget {
 		const races = session.races;
 		const typed = races.filter(r => session.manual.has(r.timestamp))
 			.map(r => splitLabel(session.labelOf(r) ?? UNKNOWN_ABBR).abbr)
-			.filter(a => a !== UNKNOWN_ABBR);
+			.filter(a => a !== UNKNOWN_ABBR && this.#allowedTracks.has(a.toUpperCase()));
 		const scored = races
 			.map(r => ({ key: r, scores: this.#scores.get(r.timestamp) }))
 			.filter(/** @returns {x is {key: any, scores: Scored[]}} */ x => !!x.scores?.length)
+			.map(x => ({
+				...x,
+				scores: x.scores.flatMap(([abbr, score]) => {
+					const track = this.#tracks?.resolve(abbr);
+					return track ? [[track.abbr, score]] : [];
+				}),
+			}))
+			.filter(x => x.scores.length > 0)
 			.filter(x => !session.manual.has(x.key.timestamp));
 		const picks = suggestForMogi(scored, typed, 3);
 		for (const r of races) {

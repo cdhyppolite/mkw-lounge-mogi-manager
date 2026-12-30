@@ -1,0 +1,16 @@
+[
+    {"abbr": "kGo", "name": "Golden", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kIc", "name": "Ice", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kMo", "name": "Moon", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kSp", "name": "Spiny", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kCh", "name": "Cherry", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kAc", "name": "Acorn", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kCl", "name": "Cloud", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kHe", "name": "Heart", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kDr", "name": "Drill", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kBo", "name": "Boomrang", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kPr", "name": "Propeller", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kTu", "name": "Turnip", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kFe", "name": "Feather", "cup": null, "isRetro": false, "origin": null, "aliases": []},
+    {"abbr": "kLC", "name": "Lucky Cat", "cup": null, "isRetro": false, "origin": null, "aliases": []}
+]

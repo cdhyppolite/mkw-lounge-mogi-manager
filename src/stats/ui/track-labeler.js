@@ -45,7 +45,7 @@ export function labelTracks(session, tracks, startIndex) {
 		const progress = el('div', { class: 'stats-progress' });
 		const shots = el('div', { class: 'stats-shot' });
 		const input = el('input', {
-			type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters',
+			type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off',
 			'aria-label': t('statsLabeler.trackAbbreviation'), placeholder: t('statsLabeler.placeholder'),
 			role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'stats-track-suggestions',
 		});
@@ -54,7 +54,9 @@ export function labelTracks(session, tracks, startIndex) {
 		const suggestions = el('ul', { class: 'stats-suggestions', id: 'stats-track-suggestions', role: 'listbox' });
 		const back = el('button', { type: 'button' }, t('statsLabeler.back'));
 		const skip = el('button', { type: 'button' }, t('statsLabeler.unknown'));
-		const connecting = el('button', { type: 'button', title: t('statsLabeler.connectingTitle') }, t('statsLabeler.connecting'));
+		const connecting = el('button', {
+			type: 'button', title: t('statsLabeler.connectingTitle'), disabled: !tracks.allowsConnecting,
+		}, t('statsLabeler.connecting'));
 		const next = el('button', { type: 'button', class: 'btn--primary' }, t('statsLabeler.next'));
 		const close = el('button', { type: 'button' }, t('statsLabeler.close'));
 
@@ -115,6 +117,9 @@ export function labelTracks(session, tracks, startIndex) {
 			} else if (value === UNKNOWN_ABBR) {
 				resolved.textContent = t('statsLabeler.unknownRace');
 				currentSuggestions = [];
+			} else if (!tracks.allowsConnecting && /[<>→]/.test(value)) {
+				resolved.textContent = t('statsLabeler.noMatch');
+				currentSuggestions = [];
 			} else {
 				const { segment } = segments();
 				const label = tracks.resolveLabel(value);
@@ -127,7 +132,7 @@ export function labelTracks(session, tracks, startIndex) {
 					resolved.classList.add('stats-error');
 					const bad = value.split(/[<>]/).map(x => x.trim()).filter(x => x !== UNKNOWN_ABBR && !tracks.resolve(x));
 					resolved.textContent = t('statsLabeler.invalidTrack', {
-						abbr: (bad.join(', ') || value).toUpperCase(),
+						abbr: bad.join(', ') || value,
 						suggestion: currentSuggestions.length ? ` ${t('statsLabeler.didYouMean')}` : '',
 					});
 				} else if (/[><]$/.test(value) && !segment.trim()) {
@@ -238,6 +243,7 @@ export function labelTracks(session, tracks, startIndex) {
 		back.addEventListener('click', () => { if (idx > 0) go(idx - 1); });
 		skip.addEventListener('click', () => accept(UNKNOWN_ABBR));
 		connecting.addEventListener('click', () => {
+			if (!tracks.allowsConnecting) return;
 			if (!/[<>]/.test(input.value)) input.value = input.value.trim() + CONNECTING_SEPARATOR;
 			input.focus();
 			highlighted = -1;
