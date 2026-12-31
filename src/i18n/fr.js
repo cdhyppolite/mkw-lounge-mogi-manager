@@ -340,7 +340,14 @@ export default {
 			newSessionButton: "🧹 Nouvelle session",
 			snapshotScoresButton: "🖼️ Capture",
 			downloadZipButton: "📦 Télécharger le ZIP",
-			exportScoresButton: "📤 Exporter les scores"
+			exportScoresButton: "📤 Exporter les scores",
+			swapPlayersButton: "🔄 Inverser les résultats de deux joueurs",
+			cancelSwap: "Annuler l'inversion",
+			swapChooseFirst: "Cliquez sur le premier joueur à inverser.",
+			swapChooseSecond: "{name} sélectionné — cliquez sur le second joueur.",
+			selectPlayerForSwap: "Sélectionner {name} pour inverser ses résultats",
+			playersSwapped: "Résultats des joueurs inversés sur toutes les courses.",
+			swapMissingResults: "Impossible d'inverser : un joueur est absent des résultats d'au moins une course."
 		},
 
 		exportScores: {

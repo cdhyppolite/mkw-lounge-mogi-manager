@@ -341,7 +341,14 @@ export default {
 			newSessionButton: "🧹 Neue Session",
 			snapshotScoresButton: "🖼️ Schnappschuss",
 			downloadZipButton: "📦 ZIP herunterladen",
-			exportScoresButton: "📤 Punkte exportieren"
+			exportScoresButton: "📤 Punkte exportieren",
+			swapPlayersButton: "🔄 Ergebnisse zweier Spieler tauschen",
+			cancelSwap: "Tausch abbrechen",
+			swapChooseFirst: "Klicke auf den ersten Spieler.",
+			swapChooseSecond: "{name} ausgewählt — klicke auf den zweiten Spieler.",
+			selectPlayerForSwap: "{name} zum Tauschen auswählen",
+			playersSwapped: "Spielergebnisse wurden in allen Rennen getauscht.",
+			swapMissingResults: "Tausch nicht möglich: Ein Spieler fehlt in den Ergebnissen mindestens eines Rennens."
 		},
 
 		exportScores: {

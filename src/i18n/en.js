@@ -332,7 +332,14 @@ export default {
 			newSessionButton: "🧹 New session",
 			snapshotScoresButton: "🖼️ Snapshot",
 			downloadZipButton: "📦 Download ZIP",
-			exportScoresButton: "📤 Export scores"
+			exportScoresButton: "📤 Export scores",
+			swapPlayersButton: "🔄 Swap two players' results",
+			cancelSwap: "Cancel swap",
+			swapChooseFirst: "Click the first player to swap.",
+			swapChooseSecond: "{name} selected — click the second player.",
+			selectPlayerForSwap: "Select {name} to swap results",
+			playersSwapped: "Player results swapped across all races.",
+			swapMissingResults: "Cannot swap: a player is missing from the results of at least one race."
 		},
 		exportScores: {
 			title: "Export scores",

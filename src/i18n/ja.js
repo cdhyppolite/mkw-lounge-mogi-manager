@@ -336,7 +336,14 @@ export default {
 			newSessionButton: '🧹 新規セッション',
 			snapshotScoresButton: "🖼️ スナップショット",
 			downloadZipButton: '📦 ZIP をダウンロード',
-			exportScoresButton: '📤 スコアをエクスポート'
+			exportScoresButton: '📤 スコアをエクスポート',
+			swapPlayersButton: '🔄 2人の結果を入れ替え',
+			cancelSwap: '入れ替えをキャンセル',
+			swapChooseFirst: '最初のプレイヤーをクリックしてください。',
+			swapChooseSecond: '{name}を選択中 — 2人目のプレイヤーをクリックしてください。',
+			selectPlayerForSwap: '{name}を入れ替え対象に選択',
+			playersSwapped: '全レースのプレイヤー結果を入れ替えました。',
+			swapMissingResults: '入れ替えできません: いずれかのレース結果にプレイヤーがいません。'
 		},
 
 		exportScores: {

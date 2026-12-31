@@ -108,6 +108,39 @@ export class Mogi extends EventTarget {
 	}
 
 	/**
+	 * Swap two players' placements across every captured race.
+	 * @param {string} firstPlayerId
+	 * @param {string} secondPlayerId
+	 */
+	swapPlayerResults(firstPlayerId, secondPlayerId) {
+		if (firstPlayerId === secondPlayerId) throw new Error('Choose two different players');
+		const firstPlayer = this.#roster.byId(firstPlayerId);
+		const secondPlayer = this.#roster.byId(secondPlayerId);
+		if (!firstPlayer || !secondPlayer) throw new Error('Could not find both players in the roster');
+		const updatedRaces = this.#races.map((race, index) => {
+			const placements = race.placements;
+			const firstIndex = placements.findIndex(p => p.playerId === firstPlayerId);
+			const secondIndex = placements.findIndex(p => p.playerId === secondPlayerId);
+			if (firstIndex < 0 || secondIndex < 0) {
+				throw new Error(`Both players must have results in race ${index + 1}`);
+			}
+			const first = placements[firstIndex];
+			const second = placements[secondIndex];
+			if (!first || !second) throw new Error(`Could not read results in race ${index + 1}`);
+			placements[firstIndex] = first.withPlacement(second.placement, second.dc)
+				.withPlayerIdAndResolvedName(first.playerId, second.resolvedName);
+			placements[secondIndex] = second.withPlacement(first.placement, first.dc)
+				.withPlayerIdAndResolvedName(second.playerId, first.resolvedName);
+			return race.withPlacements(placements);
+		});
+		const firstIgn = firstPlayer.activePlayer.rawIgn;
+		firstPlayer.activePlayer.rawIgn = secondPlayer.activePlayer.rawIgn;
+		secondPlayer.activePlayer.rawIgn = firstIgn;
+		this.#races = updatedRaces;
+		this.triggerUpdate();
+	}
+
+	/**
 	 * @param {number} idx
 	 */
 	deleteRace(idx) {

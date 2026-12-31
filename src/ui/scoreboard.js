@@ -5,7 +5,7 @@ import { getRaceCount } from "../mogi.js";
 import { ctx2d, toLetter } from "../util.js";
 import { openEditRace } from "./edit-race-dialog.js";
 import { openEditRoster } from "./edit-roster-dialog.js";
-import { success } from "./toast.js";
+import { error, success } from "./toast.js";
 
 /**
  * @param {HTMLTableElement} scoreTable
@@ -14,8 +14,57 @@ import { success } from "./toast.js";
  * @param {Mogi} mogi
  */
 export function connectScoreboard(scoreTable, gapTable, video, mogi) {
+	let swapMode = false;
+	/** @type {string|null} */
+	let selectedPlayerId = null;
+	let selectedPlayerName = '';
+	const swapButton = document.createElement('button');
+	swapButton.type = 'button';
+	swapButton.textContent = '🔄';
+	swapButton.addEventListener('click', () => {
+		swapMode = !swapMode;
+		selectedPlayerId = null;
+		selectedPlayerName = '';
+		mogi.triggerUpdate();
+	});
+	const swapStatus = document.createElement('span');
+	swapStatus.className = 'muted';
+	swapStatus.setAttribute('aria-live', 'polite');
+
+	const selectPlayerForSwap = (playerId, playerName) => {
+		if (!swapMode) return;
+		if (!selectedPlayerId || selectedPlayerId === playerId) {
+			selectedPlayerId = selectedPlayerId === playerId ? null : playerId;
+			selectedPlayerName = selectedPlayerId ? playerName : '';
+			mogi.triggerUpdate();
+			return;
+		}
+		const firstPlayerId = selectedPlayerId;
+		selectedPlayerId = null;
+		selectedPlayerName = '';
+		try {
+			swapMode = false;
+			mogi.swapPlayerResults(firstPlayerId, playerId);
+			success(t('scoreboard.playersSwapped'));
+		} catch (e) {
+			console.warn('Could not swap player results', e);
+			swapMode = true;
+			selectedPlayerId = firstPlayerId;
+			selectedPlayerName = mogi.roster.byId(firstPlayerId)?.activePlayer.name ?? '';
+			mogi.triggerUpdate();
+			error(t('scoreboard.swapMissingResults'));
+		}
+	};
+
 	mogi.addEventListener('update', () => {
 		const raceCount = getRaceCount();
+		swapButton.title = t(swapMode ? 'scoreboard.cancelSwap' : 'scoreboard.swapPlayersButton');
+		swapButton.setAttribute('aria-label', swapButton.title);
+		swapButton.setAttribute('aria-pressed', String(swapMode));
+		swapButton.disabled = mogi.races.length === 0;
+		swapStatus.textContent = !swapMode ? ''
+			: selectedPlayerId ? t('scoreboard.swapChooseSecond', { name: selectedPlayerName })
+				: t('scoreboard.swapChooseFirst');
 		const roster = [...mogi.roster];
 		const totals = mogi.calculatePlayerScores();
 		/** @type {Map<number, number>} */
@@ -167,6 +216,20 @@ export function connectScoreboard(scoreTable, gapTable, video, mogi) {
 			}
 			const tdName = document.createElement('td');
 			tdName.classList.add('player', `rank-${playerRank}`);
+			if (swapMode) {
+				tdName.classList.add('score-player-swap-selectable');
+				if (selectedPlayerId === p.id) tdName.classList.add('is-swap-selected');
+				tdName.tabIndex = 0;
+				tdName.setAttribute('role', 'button');
+				tdName.setAttribute('aria-pressed', String(selectedPlayerId === p.id));
+				tdName.setAttribute('aria-label', t('scoreboard.selectPlayerForSwap', { name: p.activePlayer.name }));
+				tdName.addEventListener('click', () => selectPlayerForSwap(p.id, p.activePlayer.name));
+				tdName.addEventListener('keydown', event => {
+					if (event.key !== 'Enter' && event.key !== ' ') return;
+					event.preventDefault();
+					selectPlayerForSwap(p.id, p.activePlayer.name);
+				});
+			}
 			tdName.append(p.activePlayer.name);
 			if (races.length > 0 && races.length < raceCount) {
 				const pace = Math.round(playerScore * raceCount / races.length);
@@ -221,7 +284,10 @@ export function connectScoreboard(scoreTable, gapTable, video, mogi) {
 		rosterButton.textContent = t('scoreboard.editRosterButton');
 		rosterButton.addEventListener('click', () => openEditRoster(mogi, video));
 		const fEditRoster = document.createElement('td');
-		fEditRoster.append(rosterButton);
+		const rosterActions = document.createElement('span');
+		rosterActions.className = 'scoreboard-roster-actions';
+		rosterActions.append(rosterButton, swapButton, swapStatus);
+		fEditRoster.append(rosterActions);
 		if (mogi.playersPerTeam > 1) {
 			fEditRoster.colSpan = 2;
 		}
