@@ -3,6 +3,7 @@
 
 import { fmt, t } from "../i18n/i18n.js";
 import { areNamesSimilar } from "../player.js";
+import { TEAM_COLOURS } from "../team.js";
 import { toLetter } from "../util.js";
 
 function makeDialog(previewUrl) {
@@ -56,7 +57,9 @@ export function manualResolve(placements, remaining, placementDisplayOffset=0, a
 			sel.add(new Option(t('manualResolution.selectPlayer'), ''));
 			for (const p of remaining) {
 				const teamLabel = p.team ? `(${p.team.tag || toLetter(p.team.seed)}) ` : '';
-				sel.add(new Option(`${teamLabel}${p.activePlayer.name}`, p.id));
+				const option = new Option(`${teamLabel}${p.activePlayer.name}`, p.id);
+				if (p.team) option.dataset.teamColor = TEAM_COLOURS[p.team.index] ?? p.team.colour;
+				sel.add(option);
 			}
 			y3.appendChild(sel);
 			grid.append(y1, y2, y3);
@@ -66,9 +69,15 @@ export function manualResolve(placements, remaining, placementDisplayOffset=0, a
 			for (const select of selects) {
 				for (const option of select.options) {
 					option.disabled = Boolean(option.value) && selects.some(other => other !== select && other.value === option.value);
+					option.style.backgroundColor = select.disabled || option.disabled ? '' : option.dataset.teamColor ?? '';
 				}
+				const selectedOption = select.selectedOptions[0];
+				select.style.backgroundColor = select.disabled || selectedOption?.disabled
+					? ''
+					: selectedOption?.dataset.teamColor ?? '';
 			}
 		};
+		syncDisabledOptions();
 		/**
 		 * Rechecks unresolved rows after each choice and fills an assignment only when
 		 * one player-row match is certain, including the final unmatched player or a
