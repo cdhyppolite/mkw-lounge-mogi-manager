@@ -82,12 +82,12 @@ async function main() {
 	setupCameraList(cameraSelect, video);
 	setupCaptureButton(captureBtn, video, outputOl, mogi);
 	setupAutoCapture(autoCaptureToggle, captureBtn, video, mogi);
-	setupOverlay(useOverlayToggle, mogi, newSessionLink);
+	const saveCompletedStats = connectStatsExport(mogi);
+	setupOverlay(useOverlayToggle, mogi, newSessionLink, saveCompletedStats ?? undefined);
 	connectScoreboard(scoreTable, gapTable, video, mogi);
 	connectScoreboardScreenshotter(snapshotButton, scoreTable, gapTable);
 	connectExportButton(exportBtn, downloadBtn, mogi);
 	connectGallery(raceGallery, mogi);
-	connectStatsExport(mogi);
 	gameModeSelect.addEventListener('change', () => {
 		updateRaceGalleryColumns();
 		mogi.triggerUpdate();

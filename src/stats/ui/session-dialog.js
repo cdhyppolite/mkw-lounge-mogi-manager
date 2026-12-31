@@ -47,12 +47,13 @@ export async function sendSession(session, tracks) {
 	session.lastResult = res;
 	if (res.kind === 'pending' || res.kind === 'linked') {
 		session.sent = true;
+		await session.persistCompleted?.().catch(e => console.warn('Could not finish saving the sent stats locally', e));
 		await removeFromOutbox(session.sessionId);
 		flushOutbox(); // a good moment to deliver anything queued from earlier mogis
 	} else if (res.kind === 'retry') {
 		await enqueue(payload, session.fileName, res.message);
 	} else {
-		await removeFromOutbox(session.sessionId); // the user is fixing it here; don't retry a stale copy
+		await enqueue(payload, session.fileName, res.message, true);
 	}
 	return res;
 }
@@ -66,7 +67,7 @@ export async function runFinishFlow(session) {
 	if (!session.selfPlayer) {
 		const name = await pickSelf(session.mogi, session.selfName);
 		if (!name) return;
-		session.selfName = name;
+		session.setSelfName(name);
 	}
 	const tracks = await loadTracks();
 	let justLabeled = false;
@@ -162,7 +163,7 @@ export async function openSessionDialog(session, opts = {}) {
 		if (!session.selfPlayer) {
 			const name = await pickSelf(session.mogi, session.selfName);
 			if (!name) return;
-			session.selfName = name;
+			session.setSelfName(name);
 			render();
 		}
 		sendBtn.disabled = true;
@@ -177,7 +178,7 @@ export async function openSessionDialog(session, opts = {}) {
 
 	changeSelf.addEventListener('click', async () => {
 		const name = await pickSelf(session.mogi, session.selfName);
-		if (name) { session.selfName = name; render(); }
+		if (name) { session.setSelfName(name); render(); }
 	});
 	labelBtn.addEventListener('click', async () => {
 		dialog.close();

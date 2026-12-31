@@ -109,7 +109,7 @@ export function openStatsSettings() {
 		const clear = el('button', { type: 'button', class: 'btn--danger' }, t('statsSettings.discard'));
 		retry.addEventListener('click', async () => {
 			retry.disabled = true;
-			const r = await flushOutbox({ includeRejected: true });
+			const r = await flushOutbox({ includeRejected: true, includeManual: true });
 			if (r.sent) success(t('statsSettings.sentQueued', { count: r.sent }));
 			await renderOutbox();
 		});

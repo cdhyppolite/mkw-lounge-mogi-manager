@@ -3,12 +3,13 @@
 
 /** @typedef {import("../mogi.js").Mogi} Mogi */
 
-import { info } from '../ui/toast.js';
+import { error, info } from '../ui/toast.js';
 import { isDebugMode } from '../util.js';
 import { TrackRecognizer } from './auto-tracks.js';
-import { flushOutbox } from './outbox.js';
+import { flushOutbox, saveDraft } from './outbox.js';
 import { SETTINGS_CHANGED_EVENT, statsSettings } from './settings.js';
-import { StatsSession } from './session.js';
+import { LABELS_CHANGED_EVENT, StatsSession } from './session.js';
+import { loadTracks } from './tracks.js';
 import { el } from './ui/dom.js';
 import { createLivePanel } from './ui/live-panel.js';
 import { runFinishFlow } from './ui/session-dialog.js';
@@ -42,6 +43,7 @@ export function setupStatsSettings() {
  * Wire the stats export into a running mogi: a "Stats" button next to the export buttons,
  * which starts the finish flow (self pick → track labeling → send) once the mogi has ended.
  * @param {Mogi} mogi
+ * @returns {(() => Promise<void>)|null} Save a finished session before navigating away
  */
 export function connectStatsExport(mogi) {
 	// Wars ("WAR - Tag1 vs Tag2") are not tracked: no Stats button, no finish flow, nothing sent.
@@ -52,6 +54,32 @@ export function connectStatsExport(mogi) {
 
 	// selfName starts empty: the picker is shown once per mogi, preselecting the remembered name.
 	const session = new StatsSession(mogi);
+	/** @type {Promise<void>|null} */
+	let pendingSave = null;
+	let saveAgain = false;
+	const persistCompleted = () => {
+		if (pendingSave) {
+			if (mogi.ended && !session.sent && statsSettings.featureEnabled) saveAgain = true;
+			return pendingSave;
+		}
+		if (!mogi.ended || session.sent || !statsSettings.featureEnabled) return Promise.resolve();
+		pendingSave = (async () => {
+			do {
+				saveAgain = false;
+				if (!mogi.ended || session.sent || !statsSettings.featureEnabled) return;
+				const tracks = await loadTracks();
+				if (!mogi.ended || session.sent || !statsSettings.featureEnabled) return;
+				const payload = session.buildPayload(tracks, statsSettings.selfPlayerId, { frames: true });
+				await saveDraft(payload, session.fileName);
+			} while (saveAgain);
+		})().catch(e => {
+			console.warn('Could not save completed stats locally', e);
+			error(t('statsSession.localSaveFailed'));
+			throw e;
+		}).finally(() => { pendingSave = null; });
+		return pendingSave;
+	};
+	session.persistCompleted = persistCompleted;
 
 	const btn = el('button', {
 		type: 'button',
@@ -99,12 +127,17 @@ export function connectStatsExport(mogi) {
 		refresh();
 	});
 
+	session.addEventListener(LABELS_CHANGED_EVENT, () => {
+		if (mogi.ended) persistCompleted().catch(() => {});
+	});
+
 	// Nothing opens by itself when the mogi ends (so the Lounge table can be copied first);
 	// the finish flow starts only from the Stats button. Just point at it once.
 	mogi.addEventListener('update', () => {
 		// Defer all stats UI/network/recognition work so capture and OCR keep priority.
 		scheduleDeferredRefresh();
 		if (!mogi.ended) { session.endHintShown = false; return; }
+		persistCompleted().catch(() => {});
 		if (session.endHintShown || session.sent || !statsSettings.featureEnabled) return;
 		session.endHintShown = true;
 		setTimeout(() => info(t('statsSession.mogiFinishedToast'), { timeout: 6000 }), 400);
@@ -112,5 +145,5 @@ export function connectStatsExport(mogi) {
 	refresh();
 
 	if (isDebugMode()) Object.assign(window, { mmStats: { mogi, session, recognizer } });
-	return session;
+	return persistCompleted;
 }

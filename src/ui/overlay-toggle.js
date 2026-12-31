@@ -41,8 +41,9 @@ window.addEventListener('beforeunload', () => {
  * @param {HTMLInputElement} toggle
  * @param {Mogi} mogi
  * @param {HTMLAnchorElement} [newSessionLink]
+ * @param {() => Promise<void>} [saveBeforeNavigate]
  */
-export function setupOverlay(toggle, mogi, newSessionLink) {
+export function setupOverlay(toggle, mogi, newSessionLink, saveBeforeNavigate) {
 	// Clicking "New session" reloads the page. The beforeunload beacon above is a
 	// best-effort fallback, but beacons fired during same-page navigation are
 	// unreliable — so clear the overlay explicitly here before navigating, using a
@@ -58,13 +59,23 @@ export function setupOverlay(toggle, mogi, newSessionLink) {
 			navigating = true;
 			let gone = false;
 			const go = () => { if( gone) return; gone = true; window.location.href = newSessionLink.href; };
+			let bridgeDone = false;
+			let saveDone = !saveBeforeNavigate;
+			const goWhenReady = () => { if (bridgeDone && saveDone) go(); };
 			// Always tell the bridge to go idle, regardless of the toggle: the OBS
 			// overlay may still be showing this session's last scoreboard even if the
 			// toggle is currently off, and a failed fetch (bridge down) is harmless.
 			fetch(bridge, { method: 'POST', body: JSON.stringify({ status: 'waiting' }), keepalive: true })
-				.then(go, go);
+				.then(() => { bridgeDone = true; goWhenReady(); }, () => { bridgeDone = true; goWhenReady(); });
 			// Fallback so a hung/absent bridge never blocks starting a new session.
-			setTimeout(go, 500);
+			setTimeout(() => { bridgeDone = true; goWhenReady(); }, 500);
+			Promise.resolve(saveBeforeNavigate?.()).then(() => {
+				saveDone = true;
+				goWhenReady();
+			}, e => {
+				console.warn('Could not save stats before starting a new session', e);
+				navigating = false;
+			});
 		});
 	}
 

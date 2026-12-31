@@ -111,7 +111,7 @@ export function createLivePanel(session, recognizer) {
 		const change = el('button', { type: 'button', class: 'stats-link' }, p ? t('statsLive.changePlayer') : t('statsLive.whichPlayer'));
 		change.addEventListener('click', async () => {
 			const name = await pickSelf(mogi, session.selfName);
-			if (name) { session.selfName = name; renderNext(); room.refresh(); }
+			if (name) { session.setSelfName(name); renderNext(); room.refresh(); }
 		});
 
 		if (!p) return nextBody.replaceChildren(el('p', {}, t('statsLive.choosePlayerForPicks'), change));

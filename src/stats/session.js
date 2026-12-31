@@ -45,6 +45,8 @@ export class StatsSession extends EventTarget {
 	sent = false;
 	/** Has the "click Stats" hint been shown since the mogi ended? */
 	endHintShown = false;
+	/** @type {(() => Promise<void>)|null} */
+	persistCompleted = null;
 	/** @type {Map<number, number>} race timestamp => start position the user entered (1 = front) */
 	starts = new Map();
 	/** @type {number|null} start position entered for the race not captured yet (race 1, or after a reopen) */
@@ -105,6 +107,13 @@ export class StatsSession extends EventTarget {
 
 	/** @param {Race} race */
 	labelOf(race) { return this.labels.get(race.timestamp) ?? null; }
+
+	/** @param {string} name */
+	setSelfName(name) {
+		if (this.selfName === name) return;
+		this.selfName = name;
+		this.dispatchEvent(new Event(LABELS_CHANGED_EVENT));
+	}
 
 	/**
 	 * @param {Race} race

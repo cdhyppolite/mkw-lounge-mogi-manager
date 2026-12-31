@@ -1,6 +1,5 @@
-// Local outbox (IndexedDB) for stats uploads that could not be delivered
-// (offline, server down, CORS / local-network-access blocked, rate limited).
-// Retried quietly when the app opens, when the browser comes back online and after a mogi is sent.
+// Local IndexedDB outbox for completed sessions and stats uploads that could not be delivered.
+// Finished-session drafts wait for an explicit send; failed uploads can be retried automatically.
 
 import { postSession } from './api.js';
 import { statsSettings } from './settings.js';
@@ -17,6 +16,7 @@ const STORE = 'outbox';
  * @prop {number} attempts
  * @prop {string|null} lastError
  * @prop {boolean} needsAttention The server rejected it (401/4xx); not retried automatically except after a settings change
+ * @prop {boolean} [manualOnly] Saved on completion; wait for the user to request sending
  */
 
 /** @type {Promise<IDBDatabase>|null} */
@@ -77,6 +77,27 @@ export async function enqueue(payload, fileName, error, needsAttention = false) 
 	try { await withStore('readwrite', s => s.put(entry)); } catch (e) { console.warn('Could not save to stats outbox', e); }
 }
 
+/**
+ * Persist a finished session without sending it or including it in automatic retries.
+ * @param {any} payload
+ * @param {string} fileName
+ */
+export async function saveDraft(payload, fileName) {
+	const existing = (await listOutbox()).find(e => e.sessionId === payload.sessionId);
+	/** @type {OutboxEntry} */
+	const entry = {
+		sessionId: payload.sessionId,
+		payload,
+		fileName,
+		queuedAt: existing?.queuedAt ?? new Date().toISOString(),
+		attempts: existing?.attempts ?? 0,
+		lastError: existing?.lastError ?? null,
+		needsAttention: existing?.needsAttention ?? false,
+		manualOnly: existing?.manualOnly ?? true,
+	};
+	await withStore('readwrite', s => s.put(entry));
+}
+
 /** @param {string} sessionId */
 export async function removeFromOutbox(sessionId) {
 	try { await withStore('readwrite', s => s.delete(sessionId)); } catch { /* ignore */ }
@@ -90,7 +111,7 @@ let flushing = false;
 
 /**
  * Try to deliver everything in the outbox.
- * @param {{includeRejected?: boolean}} [opts] Also retry entries the server rejected before (e.g. after fixing the token)
+ * @param {{includeRejected?: boolean, includeManual?: boolean}} [opts] Also retry rejected or manually saved drafts
  * @returns {Promise<{sent:number, remaining:number}>}
  */
 export async function flushOutbox(opts = {}) {
@@ -99,6 +120,7 @@ export async function flushOutbox(opts = {}) {
 	let sent = 0;
 	try {
 		for (const entry of await listOutbox()) {
+			if (entry.manualOnly && !opts.includeManual) continue;
 			if (entry.needsAttention && !opts.includeRejected) continue;
 			const res = await postSession(entry.payload);
 			if (res.kind === 'pending' || res.kind === 'linked') {
